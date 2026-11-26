@@ -1,0 +1,8 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "trilium-harmony-web",
+  "version": "0.1.0",
+  "description": "Trilium Notes for HarmonyOS: the official web engine inside ArkWeb. M1 probe shell.",
+  "dependencies": {},
+  "devDependencies": {}
+}

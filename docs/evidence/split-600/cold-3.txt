@@ -1,0 +1,83 @@
+[PROBE] page end http://127.0.0.1:19281/index.html?mobile
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=969.3 duration=2.1
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=971.4 duration=19.2
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=990.6 duration=17.0
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1007.6 duration=16.3
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1023.9 duration=16.6
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1040.5 duration=16.9
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1057.4 duration=16.5
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1073.9 duration=27.3
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1101.2 duration=6.6
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1107.8 duration=19.3
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1127.1 duration=13.4
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1140.5 duration=35.6
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1176.1 duration=1.3
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1177.4 duration=13.1
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1190.5 duration=16.6
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1207.1 duration=16.7
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1223.8 duration=16.4
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1240.2 duration=17.2
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1257.4 duration=16.1
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1273.5 duration=16.8
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1290.3 duration=17.3
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1307.6 duration=15.8
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1323.4 duration=16.8
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1340.2 duration=16.6
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1356.8 duration=16.7
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1373.5 duration=16.6
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1390.1 duration=16.5
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1406.6 duration=16.6
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1423.2 duration=16.7
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1439.9 duration=16.7
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1456.6 duration=16.5
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1473.1 duration=16.7
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1489.8 duration=16.6
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1506.4 duration=16.8
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1523.2 duration=16.8
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1540.0 duration=19.2
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1559.2 duration=13.7
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1572.9 duration=17.0
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1589.9 duration=16.4
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1606.3 duration=16.7
+[MEASURE-LONG] v=1 page=http://127.0.0.1:19281/index.html kind=frame-gap start=1623.0 duration=111.1
+[MEASURE-DIAG] gate open waitedMs=1559 overlayRows=8
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=script-start ms=256.6
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=dom-ready ms=263.9
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=first-paint ms=764.0
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=first-contentful-paint ms=1068.0
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=load-end ms=299.8
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=body-mobile ms=969.0
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=first-tree-row ms=1734.1
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=splash-hidden ms=1768.2
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=db-open ms=924.0
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=upstream-mounted state=absent reason=not-observable
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=1 url=/bootstrap?mobile start=302.1 end=924.0 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=2 url=/api/options start=1053.2 end=1063.2 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=3 url=/api/tree start=1100.5 end=1104.6 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=4 url=/api/options start=1100.6 end=1105.8 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=5 url=/api/keyboard-actions start=1100.7 end=1119.5 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=6 url=/api/script/widgets start=1145.3 end=1147.9 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=7 url=/api/keyboard-shortcuts-for-notes start=1733.8 end=1815.6 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=8 url=/api/system-checks start=1733.9 end=1815.8 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=9 url=/api/tree/load start=1734.2 end=1867.2 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=10 url=/api/tree?subTreeNoteId=root start=1778.2 end=1816.4 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=11 url=/api/tree?subTreeNoteId=root start=1778.4 end=1816.5 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=12 url=/api/tree?subTreeNoteId=root start=1778.4 end=1816.9 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=13 url=/api/tree/load start=1778.6 end=1869.0 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=14 url=/api/search?searchString=%23workspace%20%23!template start=1794.9 end=1817.0 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=15 url=/api/note-map/ZxiukzxCBHHF/backlink-count start=1884.3 end=1898.6 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=16 url=/api/notes/ZxiukzxCBHHF/metadata start=1884.4 end=1898.8 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=17 url=/api/notes/ZxiukzxCBHHF/blob start=1884.4 end=1900.5 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=18 url=/api/notes/ZxiukzxCBHHF/attachments start=1884.4 end=1900.6 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=19 url=/api/notes/ZxiukzxCBHHF/attachments start=1884.5 end=1903.1 status=200 outcome=ok
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-service-worker state=absent reason=not-reached
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-worker-modules ms=305.9
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-sqlite ms=639.4
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-database ms=714.8
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-core ms=736.3
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-becca ms=853.1
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-application ms=969.1
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-interface state=absent reason=not-reached
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-notes ms=1734.2
+[MEASURE-MARK] v=1 page=http://127.0.0.1:19281/index.html name=app-chunks-fetched ms=1075.7 src=resource-timing
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html summary phases=9/10 absent=1 sampled=1926.6

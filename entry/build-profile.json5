@@ -1,0 +1,31 @@
+{
+  "apiType": "stageMode",
+  "buildOption": {},
+  "buildOptionSet": [
+    {
+      "name": "release",
+      "arkOptions": {
+        "obfuscation": {
+          "ruleOptions": {
+            "enable": false,
+            "files": [
+              "./obfuscation-rules.txt"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "targets": [
+    {
+      "name": "default"
+    },
+    // The device test module (task T-09). Without this target `hvigorw -p module=entry@ohosTest`
+    // has nothing to build, and the four assertions of `entry/src/ohosTest/ets/test/Entry.test.ets`
+    // cannot run. It is deliberately not applied to a product: the root `build-profile.json5` keeps
+    // listing only `default`, which is what DevEco's own template does too.
+    {
+      "name": "ohosTest"
+    }
+  ]
+}

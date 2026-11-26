@@ -1,0 +1,74 @@
+1795556506.060 34267 34267 I C01317/com.leo50896.triliumnotes/AppKit: [MTHRD3510]mainthread start, pid:34267
+1795556506.188 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SCHEME] customizeSchemes trilium isSecure=true isStandard=true isSupportFetch=true isSupportCORS=false isLocal=false
+1795556506.188 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [BOOT] EntryAbility.onCreate
+1795556506.217 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [BOOT] onForeground
+1795556506.230 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [BOOT] bootstrap bars=#0D131C/#FFFFFF
+1795556506.274 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [BOOT] loadContent pages/Index ok
+1795556506.274 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [BOOT] bootstrap strip=#0D131C attempt=0
+1795556506.416 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SCHEME] handler registered for scheme=trilium
+1795556506.417 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-TOKENS] loaded count=13 rawfile=standalone/spec/tokens.json
+1795556506.417 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [KIT] proxy registered name=__kitProxy async=[call] origin=http://127.0.0.1:19281
+1795556506.425 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [DOWNLOAD] delegate attached
+1795556506.425 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [PROBE] controller attached
+1795556506.429 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [INSET] window density=3 raw=system(visible=true top=126 right=0 bottom=0 left=0) cutout(visible=false top=70 right=0 bottom=0 left=0) indicator(visible=true top=0 right=0 bottom=84 left=0)  cssTop=42 cssRight=0 cssBottom=28 cssLeft=0
+1795556506.429 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [HTTP] loopback entry port=19281 url=http://127.0.0.1:19281/index.html?mobile
+1795556506.429 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SYNC-HOST] allowlist=http://127.0.0.1:19281
+1795556506.430 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SYNC-HOST] remembered=https://notes.xinlin93.top
+1795556506.430 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SYNC-HOST] allowlist=http://127.0.0.1:19281,https://notes.xinlin93.top
+1795556506.430 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [HTTP] loadUrl attempt=1 http://127.0.0.1:19281/index.html?mobile
+1795556506.430 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [BOOT-TIME] stage=loadUrl attempt=1 t=1795556506430
+1795556506.653 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [PROBE] page end about:blank
+1795556506.653 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [HTTP] page end ignored (not the loopback page) url=about:blank
+1795556506.653 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [BOOT-TIME] stage=page-end loopback=false t=1795556506653
+1795556506.653 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [HTTP] loopback navigation scheduled (the initial page finished loading) attempt=2
+1795556507.154 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [HTTP] loadUrl attempt=2 http://127.0.0.1:19281/index.html?mobile
+1795556507.154 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [BOOT-TIME] stage=loadUrl attempt=2 t=1795556507154
+1795556507.273 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [PROBE] page end http://127.0.0.1:19281/index.html?mobile
+1795556507.273 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [BOOT-TIME] stage=page-end loopback=true t=1795556507273
+1795556507.276 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [APP] page n=1 segment=loopback elapsedMs=857 pid=34267 uptime=164706 page=http://127.0.0.1:19281/index.html?mobile obs={"href":"http://127.0.0.1:19281/index.html?mobile","origin":"http://127.0.0.1:19281","protocol":"http:","isSecureContext":true,"readyState":"complete","swPresent":true,"swController":true,"errorOverlayPresent":false,"errorOverlay":"","splashPresent":true,"splashStatus":"","bodyId":"trilium-app","bodyClass":""}
+1795556507.276 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [APP] http port=19281 requests=29
+1795556507.277 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [INSET] window density=3 raw=system(visible=true top=126 right=0 bottom=0 left=0) cutout(visible=false top=70 right=0 bottom=0 left=0) indicator(visible=true top=0 right=0 bottom=84 left=0)  cssTop=42 cssRight=0 cssBottom=28 cssLeft=0
+1795556507.278 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [INSET] measure viewportHeight=674 windowHeight=744 windowTop=42 windowBottom=28 pageNeedsTop=0 pageNeedsBottom=0
+1795556507.279 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SYNC-HOST] read len=0 text=
+1795556507.279 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SYNC-HOST] the page reported no sync server yet - allowlist unchanged
+1795556507.280 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [INSET] applied=--safe-area-inset-top=0px,--safe-area-inset-right=0px,--safe-area-inset-bottom=0px,--safe-area-inset-left=0px page="{\"--safe-area-inset-top\":\"0px\",\"--safe-area-inset-right\":\"0px\",\"--safe-area-inset-bottom\":\"0px\",\"--safe-area-inset-left\":\"0px\",\"innerHeight\":\"674\",\"visualViewportHeight\":\"674\",\"tnKeyboardHeight\":\"\",\"keyboardOpened\":\"false\",\"prefersDark\":\"true\",\"handleBack\":\"undefined\"}"
+1795556507.287 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SYSTEMBAR] no page colours answer="bg=|fg="
+1795556508.433 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SYSTEMBAR] applied bars=#FFFFFF/#000000 navigation=#FFFFFF page="bg=rgb(255, 255, 255)|fg=rgb(0, 0, 0)"
+1795556508.783 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SYNC-HOST] read len=26 text=https://notes.xinlin93.top
+1795556508.783 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [SYNC-HOST] confirmed=https://notes.xinlin93.top
+1795556509.333 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-DIAG] gate open waitedMs=2054 overlayRows=9
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=tree.row-height value=48px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=tree.toggle-size value=44px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=tree.indent-step value=16px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=bottombar.pane-size value=54px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=bottombar.button-margin value=8px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=bottombar.offset value=12px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=bottombar.height value=67 unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=color.text value=rgb(0,0,0) unit=rgb
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=color.background value=rgb(255,255,255) unit=rgb
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=color.border value=rgb(219,219,219) unit=rgb
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=safearea.bottom value=0px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=home.segment-row state=absent reason=not-at-v0-1-0
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=home.count-band state=absent reason=not-at-v0-1-0
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 check=host ok=true detail=attach
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 check=page ok=true detail=gate-open
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 check=overlay ok=true detail=tree-rows
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=1 check=safearea ok=true detail=insets
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=tree.row-height value=48px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=tree.toggle-size value=44px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=tree.indent-step value=16px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=bottombar.pane-size value=54px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=bottombar.button-margin value=8px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=bottombar.offset value=12px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=bottombar.height value=67 unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=color.text value=rgb(0,0,0) unit=rgb
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=color.background value=rgb(255,255,255) unit=rgb
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=color.border value=rgb(219,219,219) unit=rgb
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=safearea.bottom value=0px unit=css-px
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=home.segment-row state=absent reason=not-at-v0-1-0
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=home.count-band state=absent reason=not-at-v0-1-0
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 check=host ok=true detail=attach
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 check=page ok=true detail=gate-open
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 check=overlay ok=true detail=tree-rows
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 check=safearea ok=true detail=insets
+1795556509.354 34267 34267 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html summary slots=13/13 absent=2 paged=0 ms=2073

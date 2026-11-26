@@ -1,0 +1,143 @@
+/*
+ * 50-mobile-layout.css - the overlay that makes the official phone layout usable one-handed.
+ *
+ * What this file is for: `layouts/mobile_layout.tsx` already ships the two-screen phone shell
+ * (tree <-> note), and the shell it was written for is Capacitor's. On HarmonyOS the gesture strip
+ * is reserved by the system while ArkWeb reports a bottom safe-area inset of 0 - measured on the
+ * emulator, see the evidence file - so the bar sat on top of the strip and every tap target kept the
+ * desktop size. This file adds the missing sizes and the missing reserve, and changes nothing
+ * upstream.
+ *
+ * 树屏（tree screen, `#mobile-sidebar-wrapper`）：列表行、工具栏与底边留白的规则只作用在这一屏。
+ * 笔记屏（note screen, `#detail-container`）：标题栏、正文边界与编辑工具的规则只作用在这一屏。
+ *
+ * Two rules decide the shape of everything below, and both are enforced by
+ * `qa/T-05/overlay-css-contract.test.mjs`:
+ *
+ *  - Every selector starts with `body.mobile`, so the desktop layout is never touched.
+ *  - A safe-area inset is always read through its variable, as
+ *    `var(--safe-area-inset-top, <the environment function>)` - never the environment function on
+ *    its own, which would ignore the value the host injects (web-host.md C2: the host writes those
+ *    four variables, T-06 does the writing). The same shape covers the other three sides.
+ *
+ * This file is injected at the top of `<head>`, and the upstream bundle's stylesheets come after it,
+ * so an equal-specificity declaration here LOSES. Each rule below therefore carries one more step of
+ * specificity than the upstream rule it beats (an id, or `body.mobile` itself), which is enough on
+ * its own - no `!important` is needed anywhere in this file, and the contract test refuses one that
+ * arrives without a reason written on its line.
+ *
+ * Units: 1 CSS px is 1 vp in this shell - measured, see `docs/evidence/M2/T-05-touch.md`. The 44px
+ * below is therefore 44vp of touch area, the smallest target a fingertip still hits.
+ */
+
+/* Text floor for both screens. 16px is the size the note content is authored against; pinning it
+   stops a theme that ships `--main-font-size: small` from shrinking the tree, the title bar and the
+   editor together, and the two `text-size-adjust` lines stop the engine from inflating text on its
+   own in landscape. */
+body.mobile {
+    font-size: max(var(--main-font-size, 16px), 15px);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* Phone mode only, the same split upstream draws: from 992px up the same `body.mobile` is the
+   tablet layout, which puts the bar at the top of the window, and the rules below would be wrong
+   there. */
+@media (max-width: 991px) {
+
+    /* How much room the gesture strip takes, as one value. Upstream reads `--mobile-bottom-offset`
+       in the bar's padding, in a bottom menu's distance from the bar and in the note panel's
+       footer, but only fills it on iOS (`body.ios`), so elsewhere it falls back to whatever the
+       engine reports and reaches 0 in a shell that does not report one. Set on the two roots those
+       three hang from: the widget tree, and the dropdown portal, which lives beside it. */
+    body.mobile #root-widget,
+    body.mobile > .tn-dropdown-portal {
+        --mobile-bottom-offset: max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), var(--tn-bottombar-offset-floor));
+    }
+
+    /* Bottom bar: a solid fill down to the screen edge, with the gesture strip reserved inside it. */
+    body.mobile #mobile-bottom-bar {
+        padding-bottom: var(--mobile-bottom-offset);
+        border-top: 1px solid var(--main-border-color);
+        background-color: var(--launcher-pane-horiz-background-color, var(--main-background-color));
+
+        /* The bar's two size variables, at the values upstream's `theme-next/base.css` ships: the pane's
+           height and each button's width and height with `!important`, computed from this pair, so a
+           button box is `calc(54 - 2 * 8) = 38px` and the overlay adds no floor of its own - a minimum
+           here could only lift the box off that arithmetic and paint a plate outside the row. */
+        --launcher-pane-horiz-size: var(--tn-bottombar-pane-size);
+        --launcher-pane-horiz-button-margin: var(--tn-bottombar-button-margin);
+    }
+
+    /* Note screen title bar. 52px holds a 44px target with room above and below it, and the fill
+       marks where the chrome ends so a scrolling note does not run into the buttons. */
+    body.mobile #detail-container .title-row {
+        height: 52px;
+        min-height: 52px;
+        padding-inline: 4px;
+        background-color: var(--accented-background-color);
+        border-bottom: 1px solid var(--main-border-color);
+    }
+
+    /* Its three buttons - back to the tree, the note panel, the note menu - are drawn at the theme's
+       32px desktop size, which is below the 44px a thumb hits reliably. */
+    body.mobile #detail-container .title-row .icon-action {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    /* Editor toolbar. The CKEditor toolbar already reaches 44px per button through
+       `--mobile-toolbar-button-size`, which is what makes the strip usable; pinning it here keeps a
+       theme from shrinking the one control the user presses while typing, and the island's own
+       minimum keeps the whole strip a full target rather than a row of 44px islands.
+       The island sits above `#mobile-bottom-bar` inside the note area, so the bar's reserve already
+       lifts it clear of the gesture strip - nothing to add here. */
+    body.mobile #detail-container .classic-toolbar-island {
+        --mobile-toolbar-button-size: 44px;
+        min-height: 44px;
+    }
+
+    /* A table block in a text note (CKEditor's `<figure class="table">`). The table keeps the width
+       its columns need: `width: 100%` cannot shrink a table below its minimum content width, and one
+       long unbreakable cell is enough to push a two-column table past the note's width. Upstream
+       renders that figure as a `display: table` box, which shrink-wraps to the table and then hangs
+       over the note on both sides - and because nothing under it scrolls, the second column is
+       clipped at the screen edge and cannot be reached at all.
+
+       A block box fills the note's width instead of growing past it, so the table's excess is the
+       block's own overflow, and `overflow-x` gives it a scroll container of its own. The page still
+       never scrolls sideways, because the width that was overflowing the note now stops at the
+       block's edge. `overscroll-behavior-x` keeps a swipe that reaches either end of a table from
+       being chained to the page behind it. */
+    body.mobile .ck-content .table {
+        display: block;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+    }
+
+    /* Tree screen rows. 52px means a row is hit where the thumb lands, and the 12px of vertical
+       padding keeps a two-line title from being cut by the row's own height instead of pushing the
+       next row down. */
+    body.mobile #mobile-sidebar-wrapper .mobile-navigator-row {
+        min-height: 52px;
+        padding-block: 12px;
+    }
+
+    /* The row toolbar above the list (up, forward, un-hoist) was 40px, just under the fingertip
+       size, and its labels sat 4px from the left edge of the screen. */
+    body.mobile #mobile-sidebar-wrapper .mobile-navigator-toolbar-button {
+        min-height: 44px;
+        padding-inline: 8px 12px;
+    }
+
+    /* Safe areas, all four sides. The top and the two sides are `#root-widget`'s padding, restated
+       here so this file names all four in one place and a theme that resets the root's padding
+       cannot put the page under the status bar or a rounded corner; the bottom is the bar's own
+       reserve, set above, because upstream fills it only on iOS. `max(..., 0px)` keeps an engine
+       that reports a negative inset from pulling the page off the screen. */
+    body.mobile #root-widget {
+        padding-top: max(var(--safe-area-inset-top, env(safe-area-inset-top)), 0px);
+        padding-left: max(var(--safe-area-inset-left, env(safe-area-inset-left)), 0px);
+        padding-right: max(var(--safe-area-inset-right, env(safe-area-inset-right)), 0px);
+    }
+}

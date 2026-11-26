@@ -1,0 +1,42 @@
+[PROBE] page end http://127.0.0.1:19281/index.html?mobile
+[MEASURE-DIAG] gate open waitedMs=1567 overlayRows=8
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=script-start ms=261.8
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=dom-ready ms=277.2
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=first-paint ms=776.0
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=first-contentful-paint ms=1100.0
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=load-end ms=302.8
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=body-mobile ms=953.3
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=first-tree-row ms=1749.2
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=splash-hidden ms=1781.6
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=db-open ms=909.9
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=upstream-mounted state=absent reason=not-observable
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=1 url=/bootstrap?mobile start=306.3 end=909.9 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=2 url=/api/options start=1060.7 end=1065.2 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=3 url=/api/tree start=1094.0 end=1097.6 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=4 url=/api/options start=1094.2 end=1099.6 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=5 url=/api/keyboard-actions start=1094.2 end=1112.0 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=6 url=/api/script/widgets start=1143.2 end=1146.8 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=7 url=/api/keyboard-shortcuts-for-notes start=1748.9 end=1832.0 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=8 url=/api/system-checks start=1749.1 end=1832.2 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=9 url=/api/tree/load start=1749.3 end=1893.3 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=10 url=/api/tree?subTreeNoteId=root start=1793.8 end=1832.6 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=11 url=/api/tree?subTreeNoteId=root start=1794.0 end=1832.9 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=12 url=/api/tree?subTreeNoteId=root start=1794.0 end=1833.2 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=13 url=/api/tree/load start=1794.2 end=1893.4 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=14 url=/api/search?searchString=%23workspace%20%23!template start=1810.9 end=1833.7 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=15 url=/api/notes/53NgnXPCdhSB/blob start=1912.7 end=1920.5 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=16 url=/api/note-map/53NgnXPCdhSB/backlink-count start=1912.9 end=1920.7 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=17 url=/api/notes/53NgnXPCdhSB/metadata start=1913.0 end=1925.0 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=18 url=/api/notes/53NgnXPCdhSB/attachments start=1913.0 end=1925.2 status=200 outcome=ok
+[MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=19 url=/api/notes/53NgnXPCdhSB/attachments start=1913.1 end=1925.3 status=200 outcome=ok
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-service-worker state=absent reason=not-reached
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-worker-modules ms=327.0
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-sqlite ms=634.9
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-database ms=706.9
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-core ms=728.8
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-becca ms=840.9
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-application ms=953.5
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-interface state=absent reason=not-reached
+[MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-notes ms=1749.2
+[MEASURE-MARK] v=1 page=http://127.0.0.1:19281/index.html name=app-chunks-fetched ms=1067.3 src=resource-timing
+[MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html summary phases=9/10 absent=1 sampled=1947.8

@@ -1,0 +1,54 @@
+{
+  "task": "T-26",
+  "what": "the same backup attempt as in backup-run.json, after the host registered a download handler — this one produced a file, and that file restored the database",
+  "device": "8AZUT26915005580",
+  "app": "com.leo50896.triliumnotes 0.1.0 (versionCode 1, debug-signed)",
+  "codeChange": [
+    "entry/src/main/ets/host/DownloadDelegate.ets (new)",
+    "entry/src/main/ets/pages/Index.ets (mounts it in onControllerAttached)"
+  ],
+  "measuredAt": "2026-11-18T01:45:00+08:00",
+  "route": "/local-backup-download",
+  "howItWasStarted": "Options -> 备份 -> 下载备份 -> 确定 (restart into setup) -> Continue -> Generate and download backup",
+  "logLines": [
+    "11-18 01:40:00.164 37043 37043 I C04500/com.leo50896.triliumnotes/webview: SetDownloadDelegate: New download delegate reference created with count 1",
+    "11-18 01:40:00.164 37043 37043 I A04510/com.leo50896.triliumnotes/cef: [../../cef/ohos_cef_ext/libcef/browser/arkweb_context_ext.cc:77] set global download_handler",
+    "11-18 01:40:00.164 37043 37043 I A03D00/com.leo50896.triliumnotes/JSAPP: [DOWNLOAD] delegate attached dir=/data/storage/el2/base/haps/entry/files/backup",
+    "11-18 01:45:00.806 42370 42370 I A03D00/com.leo50896.triliumnotes/JSAPP: [DOWNLOAD] done path=/data/storage/el2/base/haps/entry/files/backup/Trilium data (2026-11-18 01-44-35).tnbackup bytes=11337808",
+    "11-18 01:45:00.808 42370 42370 I A01194/com.leo50896.triliumnotes/ARKWEB-CONSOLE: [CONSOLE:242] \"[HOSTDELIVER] unknown id download-mwkzfzie-3jou\", source: http://127.0.0.1:19281/overlay/30-bridge-http.js (242)",
+    "11-18 01:45:00.808 42370 42370 I A03D00/com.leo50896.triliumnotes/JSAPP: [DOWNLOAD] delivered id=download-mwkzfzie-3jou status=done"
+  ],
+  "file": {
+    "found": true,
+    "nameFromContentDisposition": "Trilium data (2026-11-18 01-44-35).tnbackup",
+    "devicePath": "/data/storage/el2/base/haps/entry/files/backup/Trilium data (2026-11-18 01-44-35).tnbackup",
+    "retrievedWith": "hdc -t 8AZUT26915005580 file recv -b com.leo50896.triliumnotes \"<devicePath>\" <hostPath>",
+    "plainRecvRefused": "a plain `hdc file recv` is refused: haps/entry/files is drwxrwx--- (0700 on the backup directory); the documented -b form reads the debug application directory",
+    "fileBytes": 11337808,
+    "headerBytes": 40,
+    "payloadBytes": 11337728,
+    "trailerBytes": 40,
+    "magic": "Trilium Notes Backup",
+    "version": 1,
+    "encrypted": false,
+    "compressed": false,
+    "takenAt": "2026-11-17T17:45:00.591Z",
+    "digestSha256": "5832c9425cdbf9042df0b97591e9cdbe7c654ff24b6997cffd977ef5e9fcf62c",
+    "sqliteHeader": true,
+    "verifiedWith": "node qa/T-26/verify-backup.mjs <hostPath>  -> exit 0"
+  },
+  "restore": {
+    "result": "restored",
+    "howItWasStarted": "Options -> 备份 -> 还原备份 -> 确定 (restart into setup) -> 继续 past language -> 不，跳过备份，直接继续 -> 继续 -> 选择备份文件",
+    "filePickedFrom": "/storage/media/100/local/files/Docs/Documents/T26-restore-test.tnbackup (the same bytes, pushed with hdc file send so the system picker could see it)",
+    "passphrase": null,
+    "databaseNameBefore": "/trilium.db",
+    "databaseNameAfter": "/trilium.alt.db",
+    "databaseNameEvidence": "11-18 01:51:49 [BrowserSqlProvider] Loading database from SAHPool: /trilium.db  ->  11-18 01:53:04 [BrowserSqlProvider] Loading database from SAHPool: /trilium.alt.db",
+    "notesBefore": 8,
+    "notesAfter": 8,
+    "equal": true,
+    "comparedWith": "qa/T-26/note-list.mjs compareNoteLists() over fixtures/notes-before.json and fixtures/notes-after.json"
+  },
+  "stillMissing": "the page has no listener for the `download-` id, so a FAILED download still leaves the setup screen saying \"The download has completed\"; the delivery lands as one `[HOSTDELIVER] unknown id download-…` console line until an overlay consumes it"
+}

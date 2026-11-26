@@ -1,0 +1,131 @@
+/*
+ * 52-mobile-setup.css - the phone skin for the three screens a fresh install shows before there is
+ * any note: the setup wizard (`setup.tsx`), the login page (`login.tsx`) and the set-password page
+ * (`set_password.tsx`).
+ *
+ * What this file is for: `50-mobile-layout.css` covers the application's own containers - the note
+ * tree, the bottom bar, the note screen - and none of them exists on these three screens. They are a
+ * `.setup-outer-wrapper` holding a `.setup-container` card with a `.page` inside it, sized by
+ * upstream's own `setup.css` / `login.css` / `set_password.css` for a desktop window: `.page` spends
+ * 2em of padding on each side, the footer's button is Bootstrap's 38px, a text field is the same
+ * height, and login and set-password stack the card's own 2em of padding on top of the page's
+ * because they have no `.slide-page` covering it. On a phone every one of those is either cramped or
+ * under the fingertip size. This file adds the missing sizes and the missing reserve for the gesture
+ * strip, and changes nothing upstream.
+ *
+ * The wizard (language, the knowledge-base menu, sync-from-server, restore): its pages are laid out
+ * by `.slide-page`, which covers the whole card, so the rules below move `.page`'s own padding and
+ * leave the card alone. Login and set-password sit in the same `.setup-container` and share the
+ * field and footer rules; each of them needs one box correction of its own.
+ *
+ * Three rules decide the shape of everything below, and `qa/T-07/setup-defaults.test.mjs` enforces
+ * the first two:
+ *
+ *  - Every selector starts with `body.mobile`, so the desktop layout is never touched.
+ *  - A safe-area inset is always read through its variable, as
+ *    `var(--safe-area-inset-bottom, <the environment function>)` - never the environment function
+ *    on its own, which would ignore the value the host injects (web-host.md C2). ArkWeb reports a
+ *    bottom inset of 0 (measured, `docs/evidence/M2/T-05-touch.md`), so every use here also carries
+ *    a floor of 12px, the reserve T-05 settled on for the same reason.
+ *  - No font-size below 15px: this is the first screen a new user reads, and the two upstream
+ *    values this file touches (the option card's description at 0.85em) are 13.6px.
+ *
+ * This file is injected at the top of `<head>`, and the upstream bundle's stylesheets come after it,
+ * so an equal-specificity declaration here LOSES. Every rule therefore repeats upstream's own
+ * selector chain and adds `body.mobile` to `body.setup` - one more class than the rule it beats,
+ * which is enough on its own. There is no `!important` anywhere in this file.
+ *
+ * Units: 1 CSS px is 1 vp in this shell - measured for T-05, see `docs/evidence/M2/T-05-touch.md`.
+ * The 44px below is therefore 44vp of touch area, the smallest target a fingertip still hits.
+ */
+
+/* Text floor, on all three screens. Upstream leaves the base size to the theme, which on a phone
+   can come out small; and the two `text-size-adjust` lines stop the engine from inflating text on
+   its own in landscape, which would fight the sizes set below. */
+body.mobile.setup {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* Upstream's own breakpoint is 700px: from there up the wizard is the fixed 750x650 desktop frame,
+   whose widths and heights are deliberate, so nothing below may apply to it. */
+@media (max-width: 699px) {
+
+    /* The page's padding, as one value each way. Upstream sets 2em here and reads it in the padding
+       of the page, the sticky footer's own padding and the footer's negative offset, so lowering the
+       variable moves all three together. The bottom adds the gesture strip's reserve, because the
+       footer is what sits on top of it. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page {
+        --page-padding-inline: 16px;
+        --page-padding-block: 16px;
+        padding-bottom: calc(16px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), 12px));
+    }
+
+    /* The footer is where the one action of each page lives ("Continue", "Finish setup", "Log in"),
+       so it gets the strip's reserve as well: upstream's `bottom` offset only counts the page
+       padding, which ArkWeb fills with 0 for the strip. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page > footer {
+        padding-bottom: calc(16px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), 12px));
+    }
+
+    /* That action at fingertip size. Bootstrap's `.btn` is 38px tall and its padding is what holds
+       it there, so a minimum is what raises it without touching the theme's look. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page > footer > .btn {
+        min-height: 44px;
+        min-width: 44px;
+        font-size: 16px;
+    }
+
+    /* The wizard's back button, drawn at the low-profile size (a 32px box). It is the only way back
+       to the previous step and it sits at the very top of the page, where a thumb reaches last. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page > .back-button {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    /* One option of the wizard menu - "create a new document", "sync from a server" - is the first
+       thing a new user taps. Its two lines of text already make it taller than 44px; the minimum
+       keeps it there if a translation shortens the description to one line. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .setup-option-card {
+        min-height: 44px;
+    }
+
+    /* And the description under that title, at upstream's 0.85em (13.6px at this base size). */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .setup-option-card p:last-of-type {
+        font-size: 15px;
+    }
+
+    /* Text fields: the server address and password of the sync page, and the password plus second
+       factor of the login and set-password pages. Bootstrap's `.form-control` is 38px, and its
+       1rem font is the size that keeps a phone from zooming the page on focus. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page .form-control {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    /* The language list is the wizard's first screen: one row per language, drawn at Bootstrap's
+       `.dropdown-item` padding, which is a 30px row. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page .dropdown-item {
+        min-height: 44px;
+    }
+
+    /* The dismiss button on the failure banner that covers the top of the page. The banner is the
+       only way to learn that creating the database failed, and this is the only way past it. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page-error .icon-action {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    /* Login: `login.css` gives the form 2em of padding above and below and another 2em of margin on
+       top, which on a phone pushes the password field under the keyboard for no gain. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container.login-container .page > main {
+        padding-block: 16px;
+    }
+
+    /* Set password: `set_password.css` pins `main` to 75% of the card with no breakpoint around it,
+       so on a 360vp screen the two fields share 270vp and their labels wrap. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container.set-password-container .page > main {
+        width: 100%;
+    }
+}

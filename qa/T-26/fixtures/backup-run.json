@@ -1,0 +1,74 @@
+{
+  "task": "T-26",
+  "what": "what one real backup attempt on the device did, and what became of the file",
+  "device": "8AZUT26915005580",
+  "app": "com.leo50896.triliumnotes 0.1.0 (versionCode 1, debug-signed)",
+  "measuredAt": "2026-11-18T01:26:38+08:00",
+  "route": "/local-backup-download",
+  "howItWasStarted": "Options -> 备份 -> 下载备份 -> 确定 (restart into setup) -> Continue -> Generate and download backup",
+  "fileName": "Trilium data (2026-11-18 01-26-14).tnbackup",
+  "uiVerdict": "The download has completed. Press \"Finish\" to return to the application.",
+  "workerStreamVerdict": "done",
+  "browser": {
+    "downloadStarted": true,
+    "cancelled": true,
+    "reason": "download_handler_for_browser_context not set",
+    "cancelLog": [
+      "11-18 01:26:39.007 12788 12788 I A04510/com.leo50896.triliumnotes/chromium: [../../content/browser/loader/navigation_url_loader_impl.cc:1569] [WebNavigation] OnReceiveResponse isDownload:1 mustDownload:1 knownMimeType:0 mimeType:application/octet-stream url:h**p://127***",
+      "11-18 01:26:39.011 12788 12788 I A04510/com.leo50896.triliumnotes/chromium: [../../components/download/internal/common/download_item_impl.cc:1683] DownloadItemImpl::Start guid: 6d52036e-aa5e-48d1-9847-792b27f9c667",
+      "11-18 01:26:39.014 12788 12788 E A04510/com.leo50896.triliumnotes/cef: [../../cef/ohos_cef_ext/libcef/browser/arkweb_download_manager_delegate_ext.cc:394] download_handler_for_browser_context not set",
+      "11-18 01:26:39.015 12788 12788 E A04510/com.leo50896.triliumnotes/cef: [../../cef/ohos_cef_ext/libcef/browser/arkweb_download_manager_delegate_ext.cc:454] find download_handler_per_context failed, cancel download.",
+      "11-18 01:26:39.015 12788 12788 I A04510/com.leo50896.triliumnotes/chromium: [../../components/download/internal/common/download_item_impl.cc:750] DownloadItemImpl::Cancel guid: 6d52036e-aa5e-48d1-9847-792b27f9c667, user_cancel: 0",
+      "11-18 01:26:39.015 12788 12788 I A04510/com.leo50896.triliumnotes/chromium: [../../arkweb/chromium_ext/components/download/internal/common/arkweb_download_item_impl_ext.cc:150] DownloadItemImpl::InterruptWithPartialState , guid: 6d52036e-aa5e-48d1-9847-792b27f9c667, need_auto_resume: 0, path: ***"
+    ]
+  },
+  "workerLog": [
+    "11-18 01:26:38.955 12788 12788 I A01194/com.leo50896.triliumnotes/ARKWEB-CONSOLE: [CONSOLE:1] \"[Worker] Streaming a backup download...\", source: http://127.0.0.1:19281/assets/local-server-worker-Dxatw4E6.js (1)",
+    "11-18 01:26:39.002 12788 12788 I A01194/com.leo50896.triliumnotes/ARKWEB-CONSOLE: [CONSOLE:999] \"Slow query took 36ms: SELECT data FROM sqlite_dbpage WHERE pgno BETWEEN ? AND ? ORDER BY pgno\", source: http://127.0.0.1:19281/assets/src-DLQ2-yhb.js (999)",
+    "11-18 01:26:39.044 12788 12788 I A01194/com.leo50896.triliumnotes/ARKWEB-CONSOLE: [CONSOLE:999] \"Slow query took 32ms: SELECT data FROM sqlite_dbpage WHERE pgno BETWEEN ? AND ? ORDER BY pgno\", source: http://127.0.0.1:19281/assets/src-DLQ2-yhb.js (999)",
+    "11-18 01:26:39.165 12788 12788 I A01194/com.leo50896.triliumnotes/ARKWEB-CONSOLE: [CONSOLE:1] \"[Worker] Backup download stream ended: done.\", source: http://127.0.0.1:19281/assets/local-server-worker-Dxatw4E6.js (1)"
+  ],
+  "file": {
+    "found": false,
+    "searched": [
+      "/data/app/el2/100/base/com.leo50896.triliumnotes",
+      "/storage/media/100/local/files"
+    ],
+    "commands": [
+      "hdc -t 8AZUT26915005580 shell \"find /data/app/el2/100/base/com.leo50896.triliumnotes -maxdepth 6 -name '*.tnbackup'\"  -> (no output)",
+      "hdc -t 8AZUT26915005580 shell \"find /storage/media/100/local/files -maxdepth 6 -name '*.tnbackup'\"  -> (no output)"
+    ],
+    "unreadable": [
+      "/data/app/el2/100/base/com.leo50896.triliumnotes/files/__arkweb  (mode 0700, shell user refused: Permission denied)",
+      "/data/app/el2/100/base/com.leo50896.triliumnotes/cache/web  (mode 0700, shell user refused: Permission denied)"
+    ]
+  },
+  "verdict": "no-file",
+  "restore": "not run — there is no backup file to restore from",
+  "notesBeforeAttempt": {
+    "declaredCount": 8,
+    "titles": [
+      "T-14-file-import-test",
+      "Calendar",
+      "未命名笔记",
+      "未命名笔记",
+      "未命名笔记",
+      "M3-pull-from-server",
+      "M3-push-from-phone",
+      "M3-T11-concurrent"
+    ]
+  },
+  "notesAfterAttempt": {
+    "declaredCount": 8,
+    "titles": [
+      "T-14-file-import-test",
+      "Calendar",
+      "未命名笔记",
+      "未命名笔记",
+      "未命名笔记",
+      "M3-pull-from-server",
+      "M3-push-from-phone",
+      "M3-T11-concurrent"
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+[BOOT] onBackground
+[BOOT] onForeground
+[MEASURE-RESUME] v=1 page=http://127.0.0.1:19281/index.html navStart=1795622945626.0 visibleAt=33757.5 firstFrameAt=33766.8 frame=2

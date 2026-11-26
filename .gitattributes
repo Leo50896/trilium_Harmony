@@ -1,0 +1,19 @@
+# Line endings: stored as LF, checked out as LF, on every machine.
+#
+# Two separate things keep the manifest repeatable (ADR 0006 option A):
+#   1. this file - it decides what a checkout puts on disk, in every clone, with no local config;
+#   2. the build - copyOverlay() normalises overlay text to LF before it reaches dist/.
+# One without the other leaves a hole: without this file a clone on a machine whose core.autocrlf is
+# `true` checks the overlay out as CRLF; without the build step a CRLF file that was never checked out
+# by git (an editor, a zip, `git archive`) reaches dist/ unchanged. Both change dist-manifest.sha256
+# for a reason that is not in the source.
+#
+# `*.sha256` is `text`, never `-text`: `-text` would tell git the manifest is binary, and a manifest
+# nobody can read in a diff is a manifest nobody reviews.
+#
+# A file already checked out is not rewritten by this file, and `git status` stays silent about it
+# (git considers CRLF and LF equal once the policy is in force). qa/T-07/line-endings.test.mjs is what
+# sees it: it scans the working tree byte by byte.
+* text=auto eol=lf
+*.sha256 text eol=lf
+*.ps1 text eol=lf

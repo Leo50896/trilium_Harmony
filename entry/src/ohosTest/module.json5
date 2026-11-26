@@ -1,0 +1,27 @@
+{
+  "module": {
+    // The test module of `entry` (task T-09, ADR 0004 option A). It is a module of the same bundle
+    // (`com.leo50896.triliumnotes`), which is the whole reason a device test can read a file the app
+    // wrote: both HAPs live in one sandbox (see `entry/src/ohosTest/ets/test/Entry.test.ets`).
+    //
+    // Nothing else is declared here on purpose. The hypium runner, the `TestAbility` and the test
+    // runner entry are supplied by the `ohosTest` build target itself - DevEco's own new-project
+    // template for this SDK (`plugins/openharmony/lib/templates/module/New Module/code template/
+    // ohosTest/stageMode/ets/module.json5.ftl`) is exactly these five keys, with no ability and no
+    // resources folder. Declaring an ability here would mean owning four more files this task does
+    // not own, and the test framework does not need them.
+    "name": "entry_test",
+    "type": "feature",
+    "deviceTypes": [
+      "phone",
+      "tablet"
+    ],
+    // **The test module must never be delivered with the app.** It carries hypium and the test-only
+    // entry points, and the note above is not a reason to relax that.
+    // Do not put this module in any product: `entry/build-profile.json5` gives the `ohosTest` target
+    // no `applyToProducts`, and it must stay that way - adding one would ship this module inside the
+    // bundle that users install, and today no check would go red.
+    "deliveryWithInstall": false,
+    "installationFree": false
+  }
+}

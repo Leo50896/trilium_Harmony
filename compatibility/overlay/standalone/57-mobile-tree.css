@@ -1,0 +1,124 @@
+/*
+ * 57-mobile-tree.css - the phone tree screen, after the column navigator became one expandable tree
+ * (ADR 0011 option A2, T-33).
+ *
+ * Everything here is scoped to `body.mobile` and to classes upstream never emits (`.tn-tree-*`), so
+ * the desktop layout and the note screen are untouched and no upstream rule competes for the same
+ * element. That last part is not a taste: this file is injected into `<head>` before the upstream
+ * stylesheets, where an equal-specificity declaration loses. It is why the row is `.tn-tree-row` and
+ * not `.mobile-navigator-row` - the latter would quietly pick up the `min-height: 52px` of
+ * `50-mobile-layout.css`, move the "eight rows" threshold and turn no test red.
+ *
+ * Only `.mobile-note-navigator` and `.mobile-navigator-scroll` keep their upstream names, and neither
+ * is restyled here: T-30 mounts the tree's sync status row against the scroll container by those two
+ * names. The tree screen has no toolbar row - the tree's first row is its root, right under the
+ * search box.
+ *
+ * Sizes: 1 CSS px is 1 vp in this shell (measured, `docs/evidence/M2/T-05-touch.md`), so 44px is the
+ * smallest target a fingertip hits and a row is 48px. Heights are `min-height` throughout, because
+ * at 130% text a row has to grow with its content instead of clipping it.
+ */
+
+/* One row is one note, and the tree's root is a row like any other. The row body is the tap target
+   that opens the note; the handle at its start is a second target of its own. */
+body.mobile .tn-tree-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+body.mobile .tn-tree-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--tn-tree-row-height);
+    padding-inline-end: 8px;
+    color: var(--main-text-color);
+    text-align: start;
+}
+
+body.mobile .tn-tree-row.is-active {
+    background-color: var(--accented-background-color);
+}
+
+body.mobile .tn-tree-row.is-archived {
+    opacity: 0.6;
+}
+
+/* The expand/collapse handle, rendered only for a note that has children. A leaf row keeps an empty
+   box of the same width, so the titles of one level line up with each other. */
+body.mobile .tn-tree-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 var(--tn-tree-toggle-size);
+    min-width: var(--tn-tree-toggle-size);
+    min-height: var(--tn-tree-toggle-size);
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: var(--main-text-color);
+    font-size: 18px;
+    line-height: 1;
+}
+
+body.mobile .tn-tree-toggle-spacer {
+    display: inline-block;
+    flex: 0 0 var(--tn-tree-toggle-size);
+}
+
+body.mobile .tn-tree-row-icon {
+    flex: 0 0 auto;
+    font-size: 18px;
+}
+
+/* A title that is too long is an ellipsis rather than a second line: the row height must not depend
+   on how long a title happens to be. */
+body.mobile .tn-tree-title {
+    flex: 1 1 auto;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* The mark that says the tree goes deeper than the indent can show - past the fifth level. */
+body.mobile .tn-tree-deep {
+    flex: 0 0 auto;
+    color: var(--muted-text-color, var(--main-text-color));
+}
+
+/* Indent: one class per step, 16px a level, five levels at most. The depth is a class and not an
+   inline style, so what a level looks like stays in this file. The root row is depth 0. */
+body.mobile .tn-indent-0 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 0);
+}
+
+body.mobile .tn-indent-16 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 1);
+}
+
+body.mobile .tn-indent-32 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 2);
+}
+
+body.mobile .tn-indent-48 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 3);
+}
+
+body.mobile .tn-indent-64 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 4);
+}
+
+body.mobile .tn-indent-80 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 5);
+}
+
+/* The tree's first frame, while the root's children are still being pulled from froca: a line inside
+   the list, not a spinner over the whole screen. */
+body.mobile .tn-tree-loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--tn-tree-row-height);
+    padding-inline-start: 8px;
+    color: var(--main-text-color);
+}

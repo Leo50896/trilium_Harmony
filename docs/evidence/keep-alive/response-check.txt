@@ -1,0 +1,27 @@
+ok   request 1 status -> 200
+ok   request 1 Content-Type -> text/css; charset=utf-8
+ok   request 1 Cache-Control -> no-cache
+ok   request 1 Content-Length -> 2312
+ok   request 1 Connection -> keep-alive
+ok   request 1 sha256 vs packaged rawfile -> F1502E2BDF786FA9A129822788E1D9F87408C6EB1845EE8C5DA859D3093FC9B8
+ok   request 2 on the SAME socket (connection reuse) -> 200
+ok   request 2 Content-Type -> text/javascript; charset=utf-8
+ok   request 2 Cache-Control -> no-cache
+ok   request 2 Connection -> keep-alive
+ok   request 2 sha256 vs packaged rawfile -> 54A4E42FFB5B7DCEEE8EA6BED6372B9360D24B85ECFBFC831D908CFCDC31EE45
+ok   request with a declared body still answered on the same socket -> 200
+ok     and its body is the file, not the junk -> 54A4E42FFB5B7DCEEE8EA6BED6372B9360D24B85ECFBFC831D908CFCDC31EE45
+ok   HEAD answered with no body -> 0
+ok   HEAD keeps its Content-Length -> 6064
+ok   large (>1 MB) status -> 200
+ok   large body bytes -> 3522845
+ok   large sha256 vs packaged rawfile -> F4FC78764863E4C9FDD2FD44150F933D24E84B7A1CEE8A2C105BA26C1D528372
+ok   large answer Connection -> keep-alive
+ok   the connection survived a >1 MB answer -> 200
+ok   bad Host status -> 403
+ok   bad Host body -> bad host
+ok   bad Host Content-Type -> text/plain; charset=utf-8
+ok   bad Host closes the connection -> close
+ok   the socket is closed after a Connection: close answer -> true
+---
+response-check: ALL 25 CHECKS PASSED

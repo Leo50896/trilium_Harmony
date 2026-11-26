@@ -1,0 +1,41 @@
+1795618324.144  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [PROBE] page end http://127.0.0.1:19281/index.html?mobile
+1795618325.695  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-DIAG] gate open waitedMs=1546 overlayRows=8
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=script-start ms=287.3
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=dom-ready ms=301.7
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=first-paint ms=804.0
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=first-contentful-paint ms=1144.0
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=load-end ms=324.3
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=body-mobile ms=993.8
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=first-tree-row ms=1786.1
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=splash-hidden ms=1818.2
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=db-open ms=951.6
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html phase=upstream-mounted state=absent reason=not-observable
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=1 url=/bootstrap?mobile start=325.9 end=951.6 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=2 url=/api/options start=1089.2 end=1094.3 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=3 url=/api/tree start=1134.2 end=1137.7 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=4 url=/api/options start=1134.3 end=1139.4 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=5 url=/api/keyboard-actions start=1134.4 end=1150.6 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=6 url=/api/script/widgets start=1178.9 end=1183.8 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=7 url=/api/keyboard-shortcuts-for-notes start=1785.8 end=1868.3 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=8 url=/api/system-checks start=1786.0 end=1868.6 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=9 url=/api/tree/load start=1786.2 end=1919.0 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=10 url=/api/tree?subTreeNoteId=root start=1828.3 end=1869.2 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=11 url=/api/tree?subTreeNoteId=root start=1830.3 end=1869.6 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=12 url=/api/tree?subTreeNoteId=root start=1830.4 end=1869.8 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=13 url=/api/tree/load start=1830.4 end=1921.1 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=14 url=/api/search?searchString=%23workspace%20%23!template start=1846.7 end=1871.7 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=15 url=/api/note-map/ZxiukzxCBHHF/backlink-count start=1941.1 end=1954.4 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=16 url=/api/notes/ZxiukzxCBHHF/metadata start=1941.1 end=1954.6 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=17 url=/api/notes/ZxiukzxCBHHF/blob start=1941.3 end=1954.7 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=18 url=/api/notes/ZxiukzxCBHHF/attachments start=1941.3 end=1954.8 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-FETCH] v=1 page=http://127.0.0.1:19281/index.html n=19 url=/api/notes/ZxiukzxCBHHF/attachments start=1941.3 end=1958.8 status=200 outcome=ok
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-service-worker state=absent reason=not-reached
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-worker-modules ms=332.2
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-sqlite ms=664.0
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-database ms=738.3
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-core ms=760.7
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-becca ms=881.5
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-application ms=993.9
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-interface state=absent reason=not-reached
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-SEGMENT] v=1 page=http://127.0.0.1:19281/index.html name=splash-notes ms=1786.2
+1795618325.794  7890  7890 I A03D00/com.leo50896.triliumnotes/JSAPP: [MEASURE-PHASE] v=1 page=http://127.0.0.1:19281/index.html summary phases=9/10 absent=1 sampled=1974.4

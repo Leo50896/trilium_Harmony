@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "command": "node compatibility/measure/measure-device.mjs --write docs/evidence/M0/measure.json",
+  "at": "2026-11-23T20:08:50.283Z",
+  "device": "127.0.0.1:5555",
+  "bundle": "com.leo50896.triliumnotes",
+  "hap": "entry/build/default/outputs/default/entry-default-signed.hap",
+  "manifest": {
+    "sha256": "4808f67838a84527ffba978576d3d46782e049f8e1906c77648803f87f5661ba",
+    "packed-files": 2563,
+    "packed-bytes": 110947174
+  },
+  "git": "e05c4e51a4735361866668c1b789432a6868872f",
+  "runs_identical": true,
+  "slots": {
+    "tree.row-height": {
+      "value": "48px",
+      "expect": "48px",
+      "ok": true
+    },
+    "tree.toggle-size": {
+      "value": "44px",
+      "expect": "44px",
+      "ok": true
+    },
+    "tree.indent-step": {
+      "value": "16px",
+      "expect": "16px",
+      "ok": true
+    },
+    "bottombar.pane-size": {
+      "value": "54px",
+      "expect": "54px",
+      "ok": true
+    },
+    "bottombar.button-margin": {
+      "value": "8px",
+      "expect": "8px",
+      "ok": true
+    },
+    "bottombar.offset": {
+      "value": "12px",
+      "expect": "12px",
+      "ok": true
+    },
+    "bottombar.height": {
+      "value": "67",
+      "expect": "67px",
+      "ok": true
+    },
+    "color.text": {
+      "value": "rgb(204,204,204)",
+      "expect": "#cccccc",
+      "ok": true
+    },
+    "color.background": {
+      "value": "rgb(36,36,36)",
+      "expect": "#242424",
+      "ok": true
+    },
+    "color.border": {
+      "value": "rgb(69,69,69)",
+      "expect": "#454545",
+      "ok": true
+    },
+    "safearea.bottom": {
+      "value": "0px",
+      "expect": "0px",
+      "ok": true
+    },
+    "home.segment-row": {
+      "value": "state=absent reason=not-at-v0-1-0",
+      "expect": "state=absent reason=not-at-v0-1-0",
+      "ok": true
+    },
+    "home.count-band": {
+      "value": "state=absent reason=not-at-v0-1-0",
+      "expect": "state=absent reason=not-at-v0-1-0",
+      "ok": true
+    }
+  },
+  "derived": {
+    "bottombar.button-box": "38px"
+  },
+  "raw": [
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=tree.row-height value=48px unit=css-px",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=tree.toggle-size value=44px unit=css-px",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=tree.indent-step value=16px unit=css-px",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=bottombar.pane-size value=54px unit=css-px",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=bottombar.button-margin value=8px unit=css-px",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=bottombar.offset value=12px unit=css-px",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=bottombar.height value=67 unit=css-px",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=color.text value=rgb(204,204,204) unit=rgb",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=color.background value=rgb(36,36,36) unit=rgb",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=color.border value=rgb(69,69,69) unit=rgb",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=safearea.bottom value=0px unit=css-px",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=home.segment-row state=absent reason=not-at-v0-1-0",
+    "[MEASURE] v=1 run=1 page=http://127.0.0.1:19281/index.html slot=home.count-band state=absent reason=not-at-v0-1-0",
+    "[MEASURE] v=1 run=1 check=host ok=true detail=attach",
+    "[MEASURE] v=1 run=1 check=page ok=true detail=gate-open",
+    "[MEASURE] v=1 run=1 check=overlay ok=true detail=tree-rows",
+    "[MEASURE] v=1 run=1 check=safearea ok=true detail=insets",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=tree.row-height value=48px unit=css-px",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=tree.toggle-size value=44px unit=css-px",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=tree.indent-step value=16px unit=css-px",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=bottombar.pane-size value=54px unit=css-px",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=bottombar.button-margin value=8px unit=css-px",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=bottombar.offset value=12px unit=css-px",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=bottombar.height value=67 unit=css-px",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=color.text value=rgb(204,204,204) unit=rgb",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=color.background value=rgb(36,36,36) unit=rgb",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=color.border value=rgb(69,69,69) unit=rgb",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=safearea.bottom value=0px unit=css-px",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=home.segment-row state=absent reason=not-at-v0-1-0",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html slot=home.count-band state=absent reason=not-at-v0-1-0",
+    "[MEASURE] v=1 run=2 check=host ok=true detail=attach",
+    "[MEASURE] v=1 run=2 check=page ok=true detail=gate-open",
+    "[MEASURE] v=1 run=2 check=overlay ok=true detail=tree-rows",
+    "[MEASURE] v=1 run=2 check=safearea ok=true detail=insets",
+    "[MEASURE] v=1 run=2 page=http://127.0.0.1:19281/index.html summary slots=13/13 absent=2 paged=0 ms=7952"
+  ]
+}

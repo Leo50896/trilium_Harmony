@@ -1,0 +1,17 @@
+{
+  "source": "uitest dumpLayout",
+  "device": "8AZUT26915005580",
+  "parent": "root",
+  "capturedAt": "2026-11-17T17:53:44.834Z",
+  "declaredCount": 8,
+  "titles": [
+    "T-14-file-import-test",
+    "Calendar",
+    "未命名笔记",
+    "未命名笔记",
+    "未命名笔记",
+    "M3-pull-from-server",
+    "M3-push-from-phone",
+    "M3-T11-concurrent"
+  ]
+}

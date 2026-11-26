@@ -1,0 +1,57 @@
+# entry/obfuscation-rules.txt - ArkTS obfuscation rules for the `entry` module.
+#
+# Obfuscation is DELIBERATELY DISABLED for this app. For the `release` build option set,
+# entry/build-profile.json5 says:
+#
+#     arkOptions.obfuscation.ruleOptions.enable = false
+#
+# and it names this file in the same block. hvigor requires the file to exist even so: with it
+# missing, the release packaging step stops with `00304036 Not Found` and says nothing about
+# obfuscation, so "it is switched off, the file is unused" is the reading that breaks the build.
+# That is why the file stays, and stays reviewed.
+#
+# The one option below makes this file agree with the build profile instead of being an empty shell.
+-disable-obfuscation
+
+# ---------------------------------------------------------------------------
+# Before anyone sets `enable: true`, read this block - it is the review list.
+# ---------------------------------------------------------------------------
+#
+# Obfuscation renames ArkTS *members*. The page reaches the host through the proxy objects the host
+# registers with ArkWeb, and the host side of that bridge is a method table of names written as
+# string literals - so a renamed member compiles fine and then fails at runtime: a page that cannot
+# call its host looks like a blank screen, not like a build error.
+#
+# Two members are exposed that way today, and they are the whole keep list:
+#
+#     httpRequest   window.__triliumHost.httpRequest, the native HTTP transport
+#                   (asyncMethodList in entry/src/main/ets/pages/Index.ets:119)
+#     call          window.__kitProxy.call(method, requestId, requestJson), the kit channel
+#                   (registerJavaScriptProxy in entry/src/main/ets/host/KitRouter.ets:109)
+#
+# Add a name here whenever a new member is exposed through `asyncMethodList`,
+# `registerJavaScriptProxy` or the `javaScriptProxy` attribute - and remove one when the last caller
+# goes away.
+-keep-property-name
+httpRequest
+call
+
+# The `__trilium*` globals (__triliumHost, __triliumHandleBack, __triliumHostDeliver) are
+# deliberately NOT in the list above, and that is not an omission: they never occur as identifiers
+# in ArkTS. Every use is a string literal - a proxy object name, a `name:` field, or text inside a
+# script the host evaluates (see BackKey.ets:73, DownloadDelegate.ets:254) - and obfuscation renames
+# identifiers, never string literals. Keeping them would be noise that reads as diligence.
+#
+# Option reference, copied from DevEco Studio's own template in this checkout - the copy under
+# oh_modules/.ohpm/@ohos+hypium@1.0.30/oh_modules/@ohos/hypium/obfuscation-rules.txt - so nobody has
+# to guess an option name:
+#
+#     -disable-obfuscation: disable all obfuscations
+#     -enable-property-obfuscation: obfuscate the property names
+#     -enable-toplevel-obfuscation: obfuscate the names in the global scope
+#     -compact: remove unnecessary blank spaces and all line feeds
+#     -remove-log: remove all console.* statements
+#     -print-namecache: print the name cache that contains the mapping from the old names to new names
+#     -apply-namecache: reuse the given cache file
+#     -keep-property-name: specifies property names that you want to keep
+#     -keep-global-name: specifies names that you want to keep in the global scope

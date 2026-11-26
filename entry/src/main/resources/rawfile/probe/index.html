@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trilium Harmony Probe</title>
+    <style>
+        body {
+            font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-size: 12px;
+            padding: 8px;
+            margin: 0;
+        }
+
+        h1 {
+            font-size: 14px;
+            margin: 0 0 8px 0;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>trilium://localhost probe</h1>
+    <p id="context"></p>
+    <pre id="log"></pre>
+    <script>
+        // Segment 1b of ADR 0007. This page only has to exist and be reachable
+        // over the `trilium://` scheme handler; the host injects and starts the
+        // probe itself, exactly as it does on the public mirror for segment 1a.
+        (function () {
+            var text = 'origin=' + location.origin +
+                '\nprotocol=' + location.protocol +
+                '\nhost=' + location.host +
+                '\nisSecureContext=' + self.isSecureContext +
+                '\nhasCryptoSubtle=' + !!(self.crypto && self.crypto.subtle) +
+                '\nnavigator.storage=' + (navigator.storage ? 'present' : 'absent');
+            document.getElementById('context').textContent = text;
+            console.info('[PROBE-PAGE] ' + text.replace(/\n/g, ' | '));
+        })();
+    </script>
+    <script src="./probe.js"></script>
+</body>
+
+</html>

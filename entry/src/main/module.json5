@@ -1,0 +1,55 @@
+{
+  "module": {
+    "name": "entry",
+    "type": "entry",
+    "description": "Trilium Notes for HarmonyOS - a local-first note-taking app",
+    "mainElement": "EntryAbility",
+    "deviceTypes": [
+      "phone"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "pages": "$profile:main_pages",
+    // **The clipboard is WRITE-ONLY (task T-28, 2026-11-18): the user decided this app does NOT read
+    // the clipboard, so `ohos.permission.READ_PASTEBOARD` is not requested here at all.**
+    //
+    // Why it cannot simply be declared: `READ_PASTEBOARD` is `user_grant` at `system_basic` level, so a
+    // normal-APL app can only hold it through a signing-profile ACL - and with the declaration in place
+    // and no ACL, the installer refused the WHOLE bundle:
+    // `code:9568289 install failed due to grant request permissions failed.
+    //  PermissionName: ohos.permission.READ_PASTEBOARD` (`bm install -g` failed the same way).
+    // The ACL was later granted in AGC and `install -r -d` did succeed (evidence
+    // `docs/evidence/M4/T-12-clipboard.md` §1.0d), but the decision took the read away rather than
+    // keep a permission, an ACL and a signing profile alive for a capability nobody uses.
+    //
+    // What that leaves: `pasteboard.setData` needs no permission at all, so `writeClipboard` still
+    // works - `host/kit/Clipboard.ets` is write-only now - and an image that cannot cross the bridge is
+    // refused before it is decoded. There is no `reason` or `usedScene` for a read, because no read
+    // happens.
+    "requestPermissions": [
+      {
+        "name": "ohos.permission.INTERNET"
+      }
+    ],
+    "abilities": [
+      {
+        "name": "EntryAbility",
+        "srcEntry": "./ets/entryability/EntryAbility.ets",
+        "description": "Opens the Trilium Notes editor",
+        "label": "$string:app_name", "icon": "$media:layered_image", "startWindowIcon": "$media:startIcon", "startWindowBackground": "$color:start_window_background",
+        "orientation": "portrait",
+        "exported": true,
+        "skills": [
+          {
+            "entities": [
+              "entity.system.home"
+            ],
+            "actions": [
+              "action.system.home"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

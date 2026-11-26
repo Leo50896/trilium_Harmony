@@ -1,0 +1,31 @@
+# Upstream Trilium source: read-only reference for this job. Never committed —
+# it is 114 MB and we keep only our own changes out of it.
+Trilium-0.107.0/
+
+# Build output
+node_modules/
+oh_modules/
+dist/
+# Leading slash on purpose: a bare `build/` also matches compatibility/build/,
+# which holds the build scripts and must be committed.
+/build/
+entry/build/
+entry/.preview/
+.hvigor/
+.cxx/
+compatibility/overlay/standalone/05-tokens.css
+entry/.test/
+
+# The built Trilium web bundle, copied in from compatibility/build
+entry/src/main/resources/rawfile/standalone/
+
+# HarmonyOS packages
+*.hap
+*.hsp
+*.har
+*.app
+
+# Editor / OS noise
+.idea/
+.DS_Store
+Thumbs.db
