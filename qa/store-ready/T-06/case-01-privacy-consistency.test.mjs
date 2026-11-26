@@ -73,6 +73,12 @@ async function importIfPresent(specifier) {
 const privacyBinding = await importIfPresent(
     '../../../compatibility/overlay/standalone/60-about-privacy.js');
 const generatorBinding = await importIfPresent('../../../compatibility/build/build-store-docs.mjs');
+// The About page's data (T-07's file, read-only here): `APP_META.agplSourceUrl` is the ONE owner of the
+// corresponding-source address, and the licence paragraph below has to name the same string.
+const metaBinding = await importIfPresent(
+    '../../../compatibility/overlay/standalone/60-about-meta.js');
+
+const upstreamJsonPath = join(repoRoot, 'compatibility', 'build', 'upstream.json');
 
 function load(binding, what) {
     if (binding.error !== undefined) {
@@ -220,6 +226,34 @@ function blockPosition(sections, sectionIndex, paragraphIndex) {
         position += 1 + sections[index].paragraphs.length;
     }
     return position + 1 + paragraphIndex;
+}
+
+/** `https://github.com/TriliumNext/Trilium.git/` -> `github.com/triliumnext/trilium`. */
+function repositoryKey(address) {
+    let parsed;
+    try {
+        parsed = new URL(address);
+    } catch {
+        return '';
+    }
+    const path = parsed.pathname.replace(/\/+$/, '').replace(/\.git$/i, '');
+    return (parsed.host + path).toLowerCase();
+}
+
+/**
+ * Whether `address` points at the project this app is a modified build OF, rather than at this build.
+ *
+ * The upstream repository is read from `compatibility/build/upstream.json` instead of being written
+ * again here: the manifest already pins which upstream tree the build fetches and verifies, and a second
+ * copy of that name is a second thing to keep right (ADR 0016 §5).
+ */
+function isUpstreamRepository(address) {
+    const manifest = JSON.parse(readFileSync(upstreamJsonPath, 'utf8'));
+    const repository = manifest?.upstream?.repository;
+    assert.equal(typeof repository, 'string',
+        'compatibility/build/upstream.json no longer names `upstream.repository`, so "is this address the '
+        + 'upstream project or this build?" cannot be answered from the repository');
+    return repositoryKey(address) === repositoryKey('https://github.com/' + repository);
 }
 
 // ---------------------------------------------------------------------------
@@ -505,13 +539,36 @@ test('T-06 DoD: the three meanings are three separate paragraphs, asserted by po
         + JSON.stringify(licenceBlock.text));
     assert.ok(licenceBlock.text.includes('Trilium'),
         'that paragraph does not name Trilium, so "modified build of what" has no answer');
-    assert.ok(licenceBlock.text.includes('docs/store/source-offer.md'),
-        'that paragraph does not point at docs/store/source-offer.md, the one file that says how to get '
-        + 'the corresponding source. It says: ' + JSON.stringify(licenceBlock.text));
-    assert.equal(/https?:/i.test(licenceBlock.text), false,
-        'that paragraph contains a web address. `docs/store/source-offer.md` is written by T-10 and the '
-        + 'public repository address is the user\'s to publish; inventing a URL here would be a claim '
-        + 'nothing in this repository backs');
+
+    // The address itself. The user decided it on 2026-11-27 (`https://github.com/Leo50896/trilium_Harmony`),
+    // so the paragraph names it instead of pointing at the undecided-address document. Three things are
+    // asserted, and the middle one is the point: the VERSION this case must not do is pin its own copy of
+    // the string, because the address has exactly one owner (`APP_META.agplSourceUrl`) and the About page
+    // shows that one. Two copies of an address are two addresses.
+    const pageUrls = licenceBlock.text.match(/https?:\/\/\S+?(?=[\s，。、；：）]|$)/gi) ?? [];
+    assert.equal(pageUrls.length, 1,
+        'the licence paragraph names ' + pageUrls.length + ' web address(es) ('
+        + JSON.stringify(pageUrls) + '). ADR 0016 §5 makes the corresponding source ONE address, and the '
+        + 'paragraph has to carry it: ' + JSON.stringify(licenceBlock.text));
+
+    const meta = load(metaBinding, 'the About page data compatibility/overlay/standalone/60-about-meta.js');
+    const agplSourceUrl = meta.APP_META?.agplSourceUrl;
+    assert.equal(typeof agplSourceUrl, 'string',
+        '60-about-meta.js exports no APP_META.agplSourceUrl string, so there is nothing for the policy\'s '
+        + 'licence paragraph to agree with');
+    assert.equal(pageUrls[0], agplSourceUrl,
+        'the policy names ' + JSON.stringify(pageUrls[0]) + ' but the About page shows '
+        + JSON.stringify(agplSourceUrl) + ' (`APP_META.agplSourceUrl` in '
+        + 'compatibility/overlay/standalone/60-about-meta.js). The corresponding source has ONE address: '
+        + 'the README, docs/store/source-offer.md and this page are entries to the same string, not three '
+        + 'opinions (ADR 0016 §5). One of the two moved without the other');
+
+    assert.equal(isUpstreamRepository(pageUrls[0]), false,
+        'the licence paragraph points at ' + JSON.stringify(pageUrls[0]) + ', which is upstream\'s own '
+        + 'repository. Upstream is the UNMODIFIED Trilium; what AGPL-3.0 entitles the holder of this build '
+        + 'to is the source of THIS build - upstream + `compatibility/` + `entry/` (ADR 0016 §5). Pointing '
+        + 'at upstream tells a reviewer they can rebuild a binary they cannot rebuild');
+
     assert.equal(countOf('AGPL-3.0'), 1,
         'the licence name appears in ' + countOf('AGPL-3.0') + ' paragraphs; the row asks for one '
         + 'paragraph carrying this meaning, and a second mention is how a policy ends up stating the '

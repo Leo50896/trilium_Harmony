@@ -1,4 +1,5 @@
-// T-12 DoD 1,2,3 — the eleven steps, who does each one, and the four blockers nobody here can tick.
+// T-12 DoD 1,2,3 — the eleven steps, who does each one, and the four blockers: the one the user decided,
+// ticked and naming its address, and the three nobody here can tick.
 //
 // Traceability. The task row's DoD section, three items, quoted:
 //
@@ -34,21 +35,37 @@
 // 在哪做 mentions AGC may not say 我" would red a correct document; the seven are the rule, and the
 // reason they are those seven is that the whole step is one click inside an account.
 //
-// Two values are read from the files that define them rather than copied into an assertion: the bundle
-// name from `AppScope/app.json5`, and the software name from
-// `AppScope/resources/zh_CN/element/string.json`. A literal here would be a second copy of a value
-// that another file owns - it goes stale the day the manifest changes, and it stays green while the
-// checklist sends the operator to file an application under the previous package name.
+// Three values are read from the files that define them rather than copied into an assertion: the bundle
+// name from `AppScope/app.json5`, the software name from
+// `AppScope/resources/zh_CN/element/string.json`, and the AGPL source address from
+// `APP_META.agplSourceUrl` in `compatibility/overlay/standalone/60-about-meta.js`. A literal here would
+// be a second copy of a value that another file owns - it goes stale the day the manifest changes, and
+// it stays green while the checklist sends the operator to file an application under the previous
+// package name, or to publish the previous address.
 //
-// The red run this case can be shown with, and was (see the QA report):
-//   1. in a throwaway copy of `docs/store/submission-checklist.md` (plus the two manifest files these
-//      assertions read and nothing else), swap the titles of steps ⑤ and ⑥: the order test goes red
-//      and names both headings.
+// The four blocking items are judged in the state they are in today, and the task row's DoD 3 leaves
+// room for exactly one of them to have moved: the user decided this build's public source address
+// (2026-11-27, this build's own repository), so "AGPL 地址已填" is ticked and has to name that address.
+// The other three - the name availability, the release certificate, the published privacy policy - still
+// cannot be cleared from inside this repository: two need an account, one needs a certificate AGC issues,
+// one needs a public address nobody has published yet. A ticked box on any of those tells the operator
+// the material is ready when it is not.
+//
+// The red runs this case can be shown with, and was (see the QA report):
+//   1. in a throwaway copy of `docs/store/submission-checklist.md` (plus the two manifest files and the
+//      `APP_META` module these assertions read, and nothing else), swap the titles of steps ⑤ and ⑥:
+//      the order test goes red and names both headings.
 //   2. in the same copy, change step ⑤'s `- **谁做**：你` to `- **谁做**：我`, leaving its
 //      `- **在哪做**：AGC → 应用 → 上传（版本/包管理）。` line alone: the ownership test goes red and
 //      names the step and the line.
+//   3. in the same copy, untick the AGPL item (`- [x]` → `- [ ]`) while `APP_META.agplSourceUrl` still
+//      holds the address: the blocker test goes red and names the item as unticked though it is decided.
+//   4. in the same copy, tick any of the other three (`- [ ]` → `- [x]`): the blocker test goes red and
+//      names that item, because nothing on this side can clear it.
+//   5. in the same copy, leave the AGPL item ticked but delete the address from it: the blocker test goes
+//      red and names the value `APP_META.agplSourceUrl` actually holds.
 // Point `T12_ROOT` at that copy - the same variable the sibling case uses, so one copy repoints this
-// whole task folder - and run this file alone. The copy holds exactly the three files these assertions
+// whole task folder - and run this file alone. The copy holds exactly the four files these assertions
 // read; nothing else is copied, and nothing is written anywhere.
 //
 // No build, no device, no network (qa/gaps.md G1/G6). Nothing is written.
@@ -56,7 +73,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -71,6 +88,7 @@ const root = (process.env.T12_ROOT ?? '') !== ''
 const CHECKLIST = 'docs/store/submission-checklist.md';
 const APP_JSON = 'AppScope/app.json5';
 const STRING_ZH = 'AppScope/resources/zh_CN/element/string.json';
+const META = 'compatibility/overlay/standalone/60-about-meta.js';
 
 /** The eleven numerals the row pins, in the order it pins them. */
 const NUMERALS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪'];
@@ -224,6 +242,27 @@ function zhAppName() {
     assert.equal(typeof entry.value, 'string', STRING_ZH + ' has an `app_name` entry with no string value');
     assert.notEqual(entry.value.trim(), '', STRING_ZH + ' declares an empty `app_name`');
     return entry.value;
+}
+
+/**
+ * `APP_META.agplSourceUrl` as the module at the root declares it - the one address of this build's
+ * corresponding source, and the value the ticked AGPL blocker has to name.
+ *
+ * Imported, never written down here: a literal in this file would be a second definition of the
+ * address, and it would go stale - or, worse, stay green - the day the address changes. It is imported
+ * from the root of this case rather than from this checkout, so a throwaway copy repointed by
+ * `T12_ROOT` reads the copy's own module.
+ */
+async function agplSourceUrl() {
+    const { APP_META } = await import(pathToFileURL(repoPath(META)).href);
+    assert.ok(APP_META !== null && typeof APP_META === 'object',
+        META + ' exports no `APP_META`, so the ticked AGPL blocker has no address to be checked against');
+    assert.equal(typeof APP_META.agplSourceUrl, 'string',
+        META + ' has no string `APP_META.agplSourceUrl`, so the ticked AGPL blocker has no address to be '
+        + 'checked against');
+    assert.notEqual(APP_META.agplSourceUrl.trim(), '',
+        META + ' declares an empty `APP_META.agplSourceUrl`: an empty address is not an offer of source');
+    return APP_META.agplSourceUrl;
 }
 
 // ---------------------------------------------------------------------------
@@ -384,17 +423,22 @@ test('step ⑩ asks for the software name `zh_CN` declares, not a copy of it', (
 // ---------------------------------------------------------------------------
 
 /**
- * The four items the row pins, each with the words that make it act-able: a label an operator can
- * recognise, and the concrete artefact or state the item is about.
+ * The four items the row pins, each with the state of its box today, the words that make it act-able:
+ * a label an operator can recognise, and the concrete artefact or state the item is about.
  *
  * "Present" was never the interesting claim. A blocker that says "the certificate" sends the reader to
  * look for one thing; a blocker that says `.cer`, `.p7b`, `.p12` sends them to three files that either
  * exist on the machine or do not.
+ *
+ * `ticked` is `true` for the AGPL item alone: the address it asks for is decided, so the box is closed
+ * and the item has to carry the value. The other three stay open - nothing on this side of the delivery
+ * can clear them.
  */
 const BLOCKERS = [
     {
         what: 'AGPL 地址已填',
         anchor: /AGPL/u,
+        ticked: true,
         needs: ['APP_META.agplSourceUrl', '上游'],
         why: 'an offer of source is an address; without the field that holds it, and without saying the '
             + 'address is not upstream\'s unmodified repository, the blocker cannot be ticked correctly'
@@ -402,12 +446,14 @@ const BLOCKERS = [
     {
         what: '名称可用性已查',
         anchor: /名称可用性/u,
+        ticked: false,
         needs: [],
         why: 'the name is what may already be taken, and AGC is where it is checked'
     },
     {
         what: '发布证书已就位',
         anchor: /发布证书/u,
+        ticked: false,
         needs: ['.cer', '.p7b', '.p12'],
         why: 'three files have to be on the machine before step ③ can be done; a blocker that names none '
             + 'of them is ticked by whoever feels ready'
@@ -417,13 +463,14 @@ const BLOCKERS = [
         // Not /隐私政策/: the name-availability item above mentions 隐私政策 in passing (renaming the
         // app would touch the policy text too), and a looser anchor would find two items for one blocker.
         anchor: /隐私政策已发布/u,
+        ticked: false,
         needs: ['docs/store/privacy-policy.html', '公开地址'],
         why: 'the text exists and the address does not; the blocker has to name which page has to be '
             + 'published where'
     }
 ];
 
-test('the four blocking items are present, unticked, and each names a concrete artefact', () => {
+test('the four blocking items are present, the decided one ticked and naming its address, the other three open', async () => {
     const markdown = repoText(CHECKLIST);
     const items = blockerItems(markdown);
 
@@ -432,13 +479,44 @@ test('the four blocking items are present, unticked, and each names a concrete a
         + 'pins ' + BLOCKERS.length + ':\n  '
         + JSON.stringify(items.map((item) => '[' + item.box + '] ' + excerpt(item.text, 70))));
 
+    // The address the ticked item has to name, read from the module that owns it.
+    const address = await agplSourceUrl();
+
+    // Every box, judged in the state the four are in today. One of them has moved: the user decided the
+    // public place of this build's corresponding source, so that box is closed and has to carry the
+    // value. The other three cannot be closed from inside this repository, and a tick on one of them is
+    // a promise nobody kept.
     for (const item of items) {
-        assert.equal(item.box, ' ',
-            CHECKLIST + ':' + item.line + ' blocking item "' + excerpt(item.text, 60) + '" is ticked. None '
-            + 'of the four can be ticked from inside this repository - two need an account, one needs a '
-            + 'certificate AGC issues, one needs a public address nobody has published yet. A ticked box '
-            + 'tells the operator the material is ready when it is not, and the upload then fails for a '
-            + 'reason the document promised would not happen');
+        const pinned = BLOCKERS.filter((blocker) => blocker.anchor.test(item.text));
+        assert.equal(pinned.length, 1,
+            CHECKLIST + ':' + item.line + ' blocking item "' + excerpt(item.text, 60) + '" carries '
+            + pinned.length + ' of the pinned labels; each of the four is one line the operator ticks or '
+            + 'does not, so this case can say what its box should be. Items found:\n  '
+            + JSON.stringify(items.map((candidate) => '[' + candidate.box + '] '
+                + excerpt(candidate.text, 70))));
+
+        const [blocker] = pinned;
+        const ticked = item.box === 'x' || item.box === 'X';
+
+        assert.equal(ticked, blocker.ticked,
+            ticked
+                ? CHECKLIST + ':' + item.line + ' blocking item "' + excerpt(item.text, 60) + '" ('
+                    + blocker.what + ') is ticked. Nothing here can clear it: two of the four need an '
+                    + 'account, one needs a certificate AGC issues, one needs a public address nobody has '
+                    + 'published yet. A ticked box tells the operator the material is ready when it is '
+                    + 'not, and the upload then fails for a reason the document promised would not happen'
+                : CHECKLIST + ':' + item.line + ' blocking item "' + excerpt(item.text, 60) + '" ('
+                    + blocker.what + ') is unticked, and it is decided: the user fixed this build\'s public '
+                    + 'source address, and ' + META + ' carries it as `APP_META.agplSourceUrl`. A box left '
+                    + 'open sends the operator to settle what is already settled');
+
+        if (blocker.ticked) {
+            assert.ok(item.text.includes(address),
+                CHECKLIST + ':' + item.line + ' the ticked "' + blocker.what + '" item does not name the '
+                + 'address that makes it true: ' + JSON.stringify(address) + ' (`APP_META.agplSourceUrl`, '
+                + META + '). A ticked blocker with no address is a box somebody ticked:\n  '
+                + JSON.stringify(excerpt(item.text, 200)));
+        }
     }
 
     for (const blocker of BLOCKERS) {

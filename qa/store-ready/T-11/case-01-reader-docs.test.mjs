@@ -397,13 +397,19 @@ test('both READMEs state `AGPL-3.0` and where the upstream came from, and point 
             relative + ' never states the licence as the SPDX identifier `AGPL-3.0` (PRD M3 DoD 7, '
             + 'ADR 0016 §5 - not a bare "AGPL")');
 
+        // The README points at the offer document, not at the address itself: the address is written
+        // down in exactly one place (`APP_META.agplSourceUrl`, ADR 0016 §5) and the offer is the one
+        // document that publishes it, so a README that copied the URL would be a second definition of a
+        // value that has one. What the README owes a reader is the licence, the origin, and the way to
+        // the offer - and the offer carries the value (asserted two tests down).
         const licenceUnit = unitsOf(text).find(
-            (unit) => unit.includes('AGPL-3.0') && unit.includes(APP_META.agplSourceUrl)
+            (unit) => unit.includes('AGPL-3.0') && unit.includes(SOURCE_OFFER)
         );
         assert.ok(licenceUnit !== undefined,
-            'no unit of ' + relative + ' states the licence and the one address of this build\'s '
-            + 'corresponding source together (' + JSON.stringify(APP_META.agplSourceUrl) + ', '
-            + '`APP_META.agplSourceUrl`). Units naming the licence:\n  '
+            'no unit of ' + relative + ' states the licence and points at the one source offer '
+            + '(' + JSON.stringify(SOURCE_OFFER) + ') together; that document is where '
+            + '`APP_META.agplSourceUrl` is published, so it is the one place a README may send a '
+            + 'reader for the corresponding source. Units naming the licence:\n  '
             + JSON.stringify(unitsNaming(text, 'AGPL-3.0')));
 
         assert.ok(text.includes(upstreamWord),
@@ -474,19 +480,30 @@ test('`docs/store/source-offer.md` exists and offers the address that is `APP_ME
         + 'words around it');
 });
 
-test('`docs/store/source-offer.md` says how to obtain the modified source, and that the address is undecided', () => {
+test('`docs/store/source-offer.md` says how to obtain the modified source, in whichever state the address is in', () => {
     const offer = repoText(SOURCE_OFFER);
     const text = flattened(offer);
 
-    // PRD R4 leaves the public location undecided and HLD X4 forbids papering over it. The place the
-    // undecided value is recorded is the checklist's blocker list (T-12's file), which is what a reader
-    // acting on this document has to open next.
+    // Two states, and the offer has to say which one it is in. While the public location is open the
+    // task row pins one sentence saying so; once `APP_META.agplSourceUrl` is an absolute URL the address
+    // is published, and the same sentence becomes a false statement a reader cannot check against the
+    // app. Which state it is in is read from the value, never assumed here - `qa/store-ready/T-11/
+    // case-03-agpl-address-one-state.test.mjs` owns the full cross-document state machine; this case
+    // owns only that the offer does not lie about its own state.
     const blocker = '地址待填，见 submission-checklist.md 的阻塞项';
-    assert.ok(text.includes(blocker),
-        SOURCE_OFFER + ' does not say the address is undecided, in the words the task row pins: '
-        + JSON.stringify(blocker) + '. Today\'s value is a path, not an address a user can reach, and a '
-        + 'silence about that reads as an address that exists. The offer says:\n  '
-        + JSON.stringify(text.slice(0, 400)));
+    const published = /^https?:\/\/\S+$/u.test(APP_META.agplSourceUrl);
+    if (published) {
+        assert.equal(text.includes(blocker), false,
+            SOURCE_OFFER + ' still says the address is undecided (' + JSON.stringify(blocker) + ') while '
+            + '`APP_META.agplSourceUrl` is already the public URL ' + JSON.stringify(APP_META.agplSourceUrl)
+            + ': the app prints an address and the offer beside it says there is none');
+    } else {
+        assert.ok(text.includes(blocker),
+            SOURCE_OFFER + ' does not say the address is undecided, in the words the task row pins: '
+            + JSON.stringify(blocker) + '. Today\'s value is ' + JSON.stringify(APP_META.agplSourceUrl)
+            + ', a path rather than an address a user can reach, and a silence about that reads as an '
+            + 'address that exists. The offer says:\n  ' + JSON.stringify(text.slice(0, 400)));
+    }
 
     // "How to obtain" is not "here is a URL": what has to be obtainable is the MODIFIED source, so the
     // local changes have to be named. Without them, a reader clones upstream and gets a different app.

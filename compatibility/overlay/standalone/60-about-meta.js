@@ -12,11 +12,11 @@
  *     upstream's repository: upstream's `github.com/TriliumNext/Trilium` is the unmodified project, and
  *     what AGPL-3.0 entitles a user to is the source of the binary they are holding (ADR 0016 §5).
  *
- * **Why `agplSourceUrl` is the offer document and not a URL today.** PRD R4 leaves the public place for
- * this build's source undecided ("你的 gitea 是否公开未核实"), and HLD X4 forbids papering over that
- * with a made-up domain or with upstream's address. ADR 0016 §5 fixes what the page says while it is
- * undecided: "获取方式见 docs/store/source-offer.md". That document (T-11) publishes the same string,
- * and the day the public location is decided, it changes here once and both readers follow.
+ * **Where the address comes from.** The public place for this build's source was undecided when this page
+ * was written (PRD R4, HLD X4: no made-up domain, and never upstream's address in its place). The user has
+ * since decided it: this build's own public repository. `docs/store/source-offer.md` publishes the same
+ * string in its first section, so the app and that document cannot drift apart; the address is still not
+ * upstream's repository, for the reason in the line above.
  *
  * **The component list** is the runtime `dependencies` of the two packages whose code actually ships in
  * the bundle the build packs: `apps/standalone/package.json` (the app) and `apps/client/package.json`
@@ -61,9 +61,10 @@ export const APP_META = {
 
     /**
      * Where the corresponding source of this modified build is obtained - the one string shared with
-     * `docs/store/source-offer.md`. See the comment above for why it is that document today.
+     * `docs/store/source-offer.md`. The user decided it on 2026-11-27: this build's own public
+     * repository, not upstream's (see the comment at the top of this file).
      */
-    agplSourceUrl: 'docs/store/source-offer.md',
+    agplSourceUrl: 'https://github.com/Leo50896/trilium_Harmony',
 
     /**
      * The runtime dependencies of the shipped bundle, alphabetically. Regenerate from the upstream tree

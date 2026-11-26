@@ -398,12 +398,21 @@ const COLUMNS = [
     { name: '要准备什么', pattern: /^[-*]\s+\*\*要准备什么\*\*\s*[:：]\s*(.+)$/u }
 ];
 
-/** The four blocking items, in the order the task row lists them. */
+/**
+ * The four blocking items, in the order the task row lists them, each with the state of its box.
+ *
+ * Three of them cannot be cleared from inside this repository: two need an account, one needs the
+ * certificate AGC issues, and one needs the policy published at a public address. The first one was
+ * cleared on 2026-11-27, when the user decided the public place of this build's corresponding source
+ * (`https://github.com/Leo50896/trilium_Harmony`, `APP_META.agplSourceUrl`) - so its box is the one
+ * that is allowed to be ticked, and the value it has to name is read from `APP_META` rather than
+ * copied here.
+ */
 const BLOCKERS = [
-    { label: 'AGPL 地址已填', extra: /不是上游地址/u },
-    { label: '名称可用性已查', extra: null },
-    { label: '发布证书已就位', extra: null },
-    { label: '隐私政策已发布到公开地址', extra: null }
+    { label: 'AGPL 地址已填', extra: /不是上游地址/u, box: 'x', names: true },
+    { label: '名称可用性已查', extra: null, box: ' ' },
+    { label: '发布证书已就位', extra: null, box: ' ' },
+    { label: '隐私政策已发布到公开地址', extra: null, box: ' ' }
 ];
 
 /** The `### ① ...` step sections of the checklist, in file order. */
@@ -578,7 +587,7 @@ test('the checklist says AGC\'s privacy statement is this HTML published at a pu
 // DoD 3 - the four blocking items
 // ---------------------------------------------------------------------------
 
-test('the checklist lists exactly the four blocking items, none of them ticked', () => {
+test('the checklist lists exactly the four blocking items: the decided one ticked, the other three open', () => {
     const markdown = repoText(CHECKLIST);
     const section = sectionsOf(markdown).find((candidate) => /阻塞项/u.test(candidate.heading));
     assert.ok(section !== undefined,
@@ -602,11 +611,27 @@ test('the checklist lists exactly the four blocking items, none of them ticked',
             'blocking item ' + (index + 1) + ' is "' + body + '", which does not name '
             + JSON.stringify(expected.label) + ' - the four items keep the order and the wording the '
             + 'task row pins');
-        assert.equal(item[1], ' ',
-            'blocking item ' + (index + 1) + ' (' + expected.label + ') is ticked. None of the four can '
-            + 'be ticked from inside this repository: two need an account, one needs a certificate AGC '
-            + 'issues, and one needs a public address the owner has not decided (PRD R4). A ticked box '
-            + 'says the material is ready when it is not');
+
+        assert.equal(item[1], expected.box,
+            expected.box === 'x'
+                ? 'blocking item ' + (index + 1) + ' (' + expected.label + ') is not ticked. The user '
+                    + 'decided the public place of this build\'s corresponding source on 2026-11-27 and '
+                    + '`APP_META.agplSourceUrl` carries it; a document that leaves the box open tells the '
+                    + 'operator the offer is still missing'
+                : 'blocking item ' + (index + 1) + ' (' + expected.label + ') is ticked. This one cannot '
+                    + 'be cleared from inside this repository: it needs an account, a certificate AGC '
+                    + 'issues, or a public address nobody has published yet. A ticked box says the '
+                    + 'material is ready when it is not');
+
+        if (expected.names) {
+            // The value is read from the module that owns it: a literal copy here would be a second
+            // definition of the address, and it would go stale the day the address changes.
+            assert.ok(body.includes(APP_META.agplSourceUrl),
+                'blocking item ' + (index + 1) + ' (' + expected.label + ') is ticked and does not name '
+                + 'the address that makes it true: ' + JSON.stringify(APP_META.agplSourceUrl)
+                + ' (`APP_META.agplSourceUrl`). A ticked blocker with no address is a box somebody '
+                + 'ticked');
+        }
         if (expected.extra !== null) {
             assert.match(body, expected.extra,
                 'blocking item ' + (index + 1) + ' has to say the address is not upstream\'s: an offer '
@@ -787,7 +812,10 @@ test('the AGPL source address is one value, published identically, and it is not
         + 'of THIS build\'s corresponding source belongs (' + JSON.stringify(APP_META.agplSourceUrl)
         + '): ' + JSON.stringify(others));
 
-    const urls = claimsOf((line) => [...line.matchAll(/https?:\/\/[^\s)）`]+/gu)]
+    // A URL token ends where quoting, markup or sentence punctuation begins. Without that, the meta
+    // module's own `agplSourceUrl: 'https://…',` would read as `https://…',` - a different string,
+    // red on a correct tree for a reason that is about punctuation and not about the address.
+    const urls = claimsOf((line) => [...line.matchAll(/https?:\/\/[^\s)）`'"[\]<>,;]+/gu)]
         .map((match) => ({ value: match[0], what: 'a URL' })));
     const allowed = new Set([
         'https://github.com/zadam/trilium',   // the upstream project, credited as the origin

@@ -160,9 +160,15 @@ const CLAIMS = [
         section: 'licence',
         paragraph: 0,
         exclusiveToken: 'AGPL-3.0',
+        // Both ideas, and only both: the licence, and a way to OBTAIN the corresponding source. The way
+        // may be written as the public URL (today's form, the user decided the address on 2026-11-27) or
+        // as the `source-offer.md` path (the form while the address was still open) — the dated
+        // correction under T-06 DoD ③ says either satisfies this meaning and that the assertion must not
+        // pin one of them. What is still refused is a licence paragraph that names AGPL-3.0 and never
+        // says where the source is obtained: "AGPL-3.0" alone is a licence name, not an offer of source.
         matches: (text) => /AGPL-3\.0/i.test(text)
             && /对应源码/.test(text)
-            && /source-offer\.md/.test(text),
+            && /(?:https?:\/\/|source-offer\.md)/.test(text),
     },
 ];
 

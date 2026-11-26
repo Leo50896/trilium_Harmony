@@ -69,7 +69,7 @@ export const PRIVACY_SECTIONS = [
         id: 'licence',
         heading: '第三方与开源许可',
         paragraphs: [
-            '本应用基于 Trilium 修改而来，按 AGPL-3.0 许可分发，对应源码的获取方式见 docs/store/source-offer.md。',
+            '本应用基于 Trilium 修改而来，按 AGPL-3.0 许可分发。对应源码可以从 https://github.com/Leo50896/trilium_Harmony 获取。',
             '修改的是随包分发的前端：手机端布局、同步地址的填写、从相机或相册导入图片这些部分，都在这份源码里；按这份许可的要求，对应源码与这个应用一并提供。',
             'Trilium 的著作权归它的作者所有。本应用是使用者的个人修改版，与上游项目没有隶属关系，也没有获得它的背书。',
         ],

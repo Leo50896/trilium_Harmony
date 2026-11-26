@@ -15,7 +15,7 @@
 | 隐私标签答案 | `docs/store/listing.md` 最后一节 | 齐，可照抄 |
 | 截图清单与缩放裁切命令 | `docs/store/screenshots.md` | 清单齐；**三张图已拍好**（`docs/store/screenshots/01-tree.png`、`docs/store/screenshots/02-note.png`、`docs/store/screenshots/03-about.png`，各 1080×1920） |
 | 发布签名手册（建应用 → 上传，七步） | `docs/store/signing.md` | 齐，可照做 |
-| AGPL 对应源码的获取说明 | `docs/store/source-offer.md` | 齐；公开地址待填（阻塞项 1） |
+| AGPL 对应源码的获取说明 | `docs/store/source-offer.md` | 齐；公开地址已定：`https://github.com/Leo50896/trilium_Harmony`（阻塞项 1 已勾掉） |
 | 隐私政策正文与静态 HTML | `docs/store/privacy-policy.html` | 正文齐（早先那句「不提供导出」已改正，见第 ⑧ 步）；页面已重新生成；**还没有公开地址（阻塞项 4）**，剩下的动作只有发布 |
 | 应用图标（市场用 1024×1024 PNG） | `docs/store/icon-1024.png` | 齐 |
 | 发布包 | `build/outputs/default/Trilium_Harmony_web-default-signed.app` | 你出包之后才有，命令在第 ④ 步 |
@@ -27,7 +27,7 @@
 
 下面四项**一项都不能在仓库里勾掉**，除了你没有别人能勾。带着任何一项没勾掉的材料上传，得到的是「材料不齐」，不是「已提交」。
 
-- [ ] **AGPL 地址已填**（且不是上游地址）——今天 `APP_META.agplSourceUrl` 是 `docs/store/source-offer.md`：那是本仓库里的一个路径，不是用户与审核员都能打开的公开地址。这个地址在**三处**出现：`APP_META.agplSourceUrl`（应用内「关于」页显示的那个字符串）、`docs/store/source-offer.md` 第一节，以及 `docs/store/privacy-policy.html` 的许可段——第三处是**生成**出来的，源在 `compatibility/overlay/standalone/60-about-privacy.js`。所以换地址要动三样：改 `APP_META.agplSourceUrl`、改 `docs/store/source-offer.md` 第一节、改 `60-about-privacy.js` 里的许可段，然后跑 `node compatibility/build/build-store-docs.mjs` 重新生成页面，再**重新发布**那一页。填进去的必须是**这一份**构建的对应源码，不是上游那个未修改的仓库——理由与两种错法都在 `docs/store/source-offer.md` 第二节。
+- [x] **AGPL 地址已填**（且不是上游地址）——用户已定：`APP_META.agplSourceUrl` 是 `https://github.com/Leo50896/trilium_Harmony`，这是**这一份**构建自己的公开仓库，不是上游那个未修改的项目。这个地址只有一处定义（那个字段），`docs/store/source-offer.md` 第一节显示的是同一个字符串；换地址要动哪几处、许可段什么时候要重新生成，本文最后一节写着。
 - [ ] **名称可用性已查**——`Trilium 笔记` 在 AGC 可能已被占用（PRD R2）。被占用就得改名，而改名会牵动图标文案、隐私政策正文与电子版权证书，所以它排在第 ① 步、排在一切之前。
 - [ ] **发布证书已就位**——发布证书 `.cer`、发布 Profile `.p7b`、密钥库 `.p12` 三样都在你本机（手册统一用 `D:/trilium_key/`），第 ③ 步。今天这台机器上只有调试签名的材料（`bm dump` 读到的 `appProvisionType` 是 `debug`），拿它出的包过不了这一项。
 - [ ] **隐私政策已发布到公开地址**——`docs/store/privacy-policy.html` 已经写好，但还没有一个无需登录就能打开的地址（PRD R4、§8），第 ⑧ 步只差这一步发布动作。
@@ -126,6 +126,7 @@
 ## 这份清单与其它文件的关系
 
 - 名称、版本、包名的定义处只有三个文件：`AppScope/app.json5`（`versionName`、`bundleName`）与 `AppScope/resources/{base,zh_CN}/element/string.json`（`app_name`）。`docs/store/listing.md`、`docs/store/source-offer.md` 与本文件都只是引用它们，不新增第二个定义。
-- AGPL 地址的唯一值在 `compatibility/overlay/standalone/60-about-meta.js` 的 `APP_META.agplSourceUrl`；应用内「关于」页与 `docs/store/source-offer.md` 第一节显示的是同一个字符串。第三处是 `docs/store/privacy-policy.html` 的许可段，它由 `compatibility/overlay/standalone/60-about-privacy.js` 生成——三处是同一个字符串的三个入口，换地址要三样一起改，再重新生成页面并重新发布。
+- AGPL 地址只有一个定义处：`compatibility/overlay/standalone/60-about-meta.js` 的 `APP_META.agplSourceUrl`（今天是 `https://github.com/Leo50896/trilium_Harmony`）。`docs/store/source-offer.md` 第一节显示同一个字符串，应用内「关于」页显示的就是那个字段；换地址改这两处。
+- 许可段正文（`compatibility/overlay/standalone/60-about-privacy.js` → `docs/store/privacy-policy.html`）写的是「获取方式见 `docs/store/source-offer.md`」，不写地址本身；只有那段话的措辞变了，才需要改源、重新生成页面、重新发布。
 - `docs/store/privacy-policy.html` 不是手写的：源是 `compatibility/overlay/standalone/60-about-privacy.js`，生成命令是 `node compatibility/build/build-store-docs.mjs`。改完源要重新生成、重新发布。
 - 本文件不新增任何值：值改了要改在定义处，这里跟着引用。
