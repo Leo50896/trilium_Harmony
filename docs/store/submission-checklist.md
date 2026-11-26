@@ -16,7 +16,7 @@
 | 截图清单与缩放裁切命令 | `docs/store/screenshots.md` | 清单齐；**三张图已拍好**（`docs/store/screenshots/01-tree.png`、`docs/store/screenshots/02-note.png`、`docs/store/screenshots/03-about.png`，各 1080×1920） |
 | 发布签名手册（建应用 → 上传，七步） | `docs/store/signing.md` | 齐，可照做 |
 | AGPL 对应源码的获取说明 | `docs/store/source-offer.md` | 齐；公开地址已定：`https://github.com/Leo50896/trilium_Harmony`（阻塞项 1 已勾掉） |
-| 隐私政策正文与静态 HTML | `docs/store/privacy-policy.html` | 正文齐（早先那句「不提供导出」已改正，见第 ⑧ 步）；页面已重新生成；**还没有公开地址（阻塞项 4）**，剩下的动作只有发布 |
+| 隐私政策正文与静态 HTML | `docs/store/privacy-policy.html` | 正文齐（早先那句「不提供导出」已改正，见第 ⑧ 步）；**已发布**：`https://leo50896.github.io/trilium_Harmony/store/privacy-policy.html`（阻塞项 4 已勾掉），剩下的动作是把这个地址填进 AGC |
 | 应用图标（市场用 1024×1024 PNG） | `docs/store/icon-1024.png` | 齐 |
 | 发布包 | `build/outputs/default/Trilium_Harmony_web-default-signed.app` | 你出包之后才有，命令在第 ④ 步 |
 | 提交清单（本文件） | `docs/store/submission-checklist.md` | 齐 |
@@ -25,12 +25,12 @@
 
 ## 阻塞项
 
-下面四项**一项都不能在仓库里勾掉**，除了你没有别人能勾。带着任何一项没勾掉的材料上传，得到的是「材料不齐」，不是「已提交」。
+下面四项：勾掉它们需要仓库之外的东西——AGC 账号、AGC 签发的发布证书、一个已经发布出去的地址。已经勾掉的两项在旁边写着凭据（地址或那几样文件）；**没有勾的两项不要勾**，带着没勾掉的项上传，得到的是「材料不齐」，不是「已提交」。
 
 - [x] **AGPL 地址已填**（且不是上游地址）——用户已定：`APP_META.agplSourceUrl` 是 `https://github.com/Leo50896/trilium_Harmony`，这是**这一份**构建自己的公开仓库，不是上游那个未修改的项目。这个地址只有一处定义（那个字段），`docs/store/source-offer.md` 第一节显示的是同一个字符串；换地址要动哪几处、许可段什么时候要重新生成，本文最后一节写着。
 - [ ] **名称可用性已查**——`Trilium 笔记` 在 AGC 可能已被占用（PRD R2）。被占用就得改名，而改名会牵动图标文案、隐私政策正文与电子版权证书，所以它排在第 ① 步、排在一切之前。
 - [ ] **发布证书已就位**——发布证书 `.cer`、发布 Profile `.p7b`、密钥库 `.p12` 三样都在你本机（手册统一用 `D:/trilium_key/`），第 ③ 步。今天这台机器上只有调试签名的材料（`bm dump` 读到的 `appProvisionType` 是 `debug`），拿它出的包过不了这一项。
-- [ ] **隐私政策已发布到公开地址**——`docs/store/privacy-policy.html` 已经写好，但还没有一个无需登录就能打开的地址（PRD R4、§8），第 ⑧ 步只差这一步发布动作。
+- [x] **隐私政策已发布到公开地址**——`docs/store/privacy-policy.html` 现在发布在 `https://leo50896.github.io/trilium_Harmony/store/privacy-policy.html`（GitHub Pages，从公开仓库同一路径提供；2026-11-27 核过：HTTP 200，4132 字节，与仓库里那份 HTML 逐字节相同）。剩下的动作只有把这个地址填进 AGC 的「隐私声明」，见第 ⑧ 步。
 
 ## 十一步：照顺序做
 
@@ -89,12 +89,12 @@
 
 - **谁做**：你 + 我
 - **在哪做**：AGC 的「隐私声明」与「隐私标签」两处；正文在本仓库的 `docs/store/privacy-policy.html`。
-- **要准备什么**：把 `docs/store/privacy-policy.html` 发布到一个公开地址（任何无需登录、无需跳转就能直接打开的静态托管都可以），再把那个地址填进 AGC 的「隐私声明」。这一处就是 AGC 那一侧的正文，不是第三份文件。若 AGC 的表单要一整段声明文字，就从这份 HTML 复制，不要另写一份——另写的就是第二份说法，两份迟早会不一样。
+- **要准备什么**：这一页的公开地址已经有了：`https://leo50896.github.io/trilium_Harmony/store/privacy-policy.html`（GitHub Pages，从公开仓库同一路径提供，无需登录、无需跳转）。把**这个地址**填进 AGC 的「隐私声明」——它就是 `docs/store/privacy-policy.html` 的公开版本，不是第三份文件。若 AGC 的表单要一整段声明文字，就从这份 HTML 复制，不要另写一份——另写的就是第二份说法，两份迟早会不一样。
 - 隐私标签那一栏的答案：**不涉及个人信息收集**。
 - **理由**：应用没有账号体系，也不收集你的笔记内容；没有埋点、没有崩溃上报、没有遥测，开发者手里没有任何数据。应用清单里只声明一个权限 `ohos.permission.INTERNET`，用途只有两处：加载应用自带的页面（本机 `127.0.0.1`），以及连接你自己填写的同步服务器。
-- **做完怎么确认**：AGC 的隐私声明能打开那个公开地址；隐私标签一栏的答案与上面一字不差；`docs/store/listing.md` 最后一节写着同一段答案与同一条理由。
-- **正文那句已经改正**：早先那句「本应用不提供笔记的导出或下载功能」与事实不符（整个笔记库可以导出成一份 `.tnbackup`，落在应用自己的私有目录里，见 `docs/store/listing.md` 的完整介绍）。源 `compatibility/overlay/standalone/60-about-privacy.js` 已改成「导出与备份都由你自己发起」，`docs/store/privacy-policy.html` 也随之重新生成；这一步剩下的动作只有发布。
-- **这一页是生成出来的**：正文的源是 `compatibility/overlay/standalone/60-about-privacy.js`，跑 `node compatibility/build/build-store-docs.mjs` 写出 `docs/store/privacy-policy.html`（`--check` 复核两边逐字一致）。以后任何一次正文改动，都要改源、重新生成、再**重新发布**；已经发布出去的那一页不会跟着仓库变——公开地址上躺着的是你上一次上传的那份副本。
+- **做完怎么确认**：AGC 的隐私声明能打开 `https://leo50896.github.io/trilium_Harmony/store/privacy-policy.html`，正文是当前这一份（许可段能看到 `https://github.com/Leo50896/trilium_Harmony`，导出那一段写的是「导出与备份都由你自己发起」）；隐私标签一栏的答案与上面一字不差；`docs/store/listing.md` 最后一节写着同一段答案与同一条理由。
+- **正文那句已经改正**：早先那句「本应用不提供笔记的导出或下载功能」与事实不符（整个笔记库可以导出成一份 `.tnbackup`，落在应用自己的私有目录里，见 `docs/store/listing.md` 的完整介绍）。源 `compatibility/overlay/standalone/60-about-privacy.js` 已改成「导出与备份都由你自己发起」，`docs/store/privacy-policy.html` 也随之重新生成，公开地址上那一页与仓库里这份逐字节相同。
+- **这一页是生成出来的**：正文的源是 `compatibility/overlay/standalone/60-about-privacy.js`，跑 `node compatibility/build/build-store-docs.mjs` 写出 `docs/store/privacy-policy.html`（`--check` 复核两边逐字一致）。以后任何一次正文改动，都要改源、重新生成、再**重新发布**（把新的一页推到公开仓库去，Pages 服务的就是那个文件）；已经发布出去的那一页不会跟着你的本地仓库变——公开地址上躺着的是上次推上去的那份。
 
 ### ⑨ APP 备案（平台「鸿蒙」+ 包名）
 

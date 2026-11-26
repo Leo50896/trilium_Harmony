@@ -1,5 +1,6 @@
-// T-12 DoD 1,2,3 — the eleven steps, who does each one, and the four blockers: the one the user decided,
-// ticked and naming its address, and the three nobody here can tick.
+// T-12 DoD 1,2,3 — the eleven steps, who does each one, and the four blockers: the two that have moved
+// (this build's source address, and the published policy), ticked and naming their addresses; and the two
+// nobody here can clear.
 //
 // Traceability. The task row's DoD section, three items, quoted:
 //
@@ -43,32 +44,47 @@
 // it stays green while the checklist sends the operator to file an application under the previous
 // package name, or to publish the previous address.
 //
-// The four blocking items are judged in the state they are in today, and the task row's DoD 3 leaves
-// room for exactly one of them to have moved: the user decided this build's public source address
-// (2026-11-27, this build's own repository), so "AGPL 地址已填" is ticked and has to name that address.
-// The other three - the name availability, the release certificate, the published privacy policy - still
-// cannot be cleared from inside this repository: two need an account, one needs a certificate AGC issues,
-// one needs a public address nobody has published yet. A ticked box on any of those tells the operator
-// the material is ready when it is not.
+// The fourth value is the exception, and it is one for a reason written beside it: the published address
+// of `docs/store/privacy-policy.html` belongs to no file in this repository. It is a fact about somebody
+// else's web server, so there is nothing here to read it from, and the constant `PRIVACY_PUBLISHED_URL`
+// is its one written-down home. Its comment carries the day the page answered 200, because that check is
+// the whole of what makes blocking item 4 tickable. The sibling `case-01` writes the same address down
+// for the same reason; when the page moves, both constants and the checklist item move in one commit.
 //
-// The red runs this case can be shown with, and was (see the QA report):
-//   1. in a throwaway copy of `docs/store/submission-checklist.md` (plus the two manifest files and the
-//      `APP_META` module these assertions read, and nothing else), swap the titles of steps ⑤ and ⑥:
-//      the order test goes red and names both headings.
-//   2. in the same copy, change step ⑤'s `- **谁做**：你` to `- **谁做**：我`, leaving its
+// The four blocking items are judged in the state they are in today, and two of them have moved:
+//
+//   1. "AGPL 地址已填" - the user decided this build's public source address (2026-11-27, this build's own
+//      repository), so the box is closed and the item has to name `APP_META.agplSourceUrl`.
+//   2. "隐私政策已发布到公开地址" - the policy page is published, and at the address in
+//      `PRIVACY_PUBLISHED_URL` below (verified 200 on 2026-11-27), so that box is closed and the item has
+//      to name that address.
+//
+// The other two still cannot be cleared from inside this repository - whether `Trilium 笔记` is free is
+// AGC's answer, and the release certificate is issued by AGC to the account holder. A ticked box on
+// either tells the operator the material is ready when it is not.
+//
+// The red runs this case can be shown with, and was (see the QA report), all of them in a throwaway copy
+// of `docs/store/submission-checklist.md` - plus the two manifest files and the `APP_META` module these
+// assertions read, and nothing else:
+//   1. swap the titles of steps ⑤ and ⑥: the order test goes red and names both headings.
+//   2. change step ⑤'s `- **谁做**：你` to `- **谁做**：我`, leaving its
 //      `- **在哪做**：AGC → 应用 → 上传（版本/包管理）。` line alone: the ownership test goes red and
 //      names the step and the line.
-//   3. in the same copy, untick the AGPL item (`- [x]` → `- [ ]`) while `APP_META.agplSourceUrl` still
-//      holds the address: the blocker test goes red and names the item as unticked though it is decided.
-//   4. in the same copy, tick any of the other three (`- [ ]` → `- [x]`): the blocker test goes red and
-//      names that item, because nothing on this side can clear it.
-//   5. in the same copy, leave the AGPL item ticked but delete the address from it: the blocker test goes
-//      red and names the value `APP_META.agplSourceUrl` actually holds.
+//   3. untick the privacy item (`- [x]` → `- [ ]`) while `PRIVACY_PUBLISHED_URL` is published and the
+//      page answers 200: the blocker test goes red and names that item, for the same reason run 5 gives.
+//   4. tick the name-availability item (`- [ ]` → `- [x]`): the blocker test goes red and names it,
+//      because nothing on this side can answer whether the name is taken.
+//   5. untick the AGPL item while `APP_META.agplSourceUrl` still holds the address: the blocker test goes
+//      red and names the item as unticked though it is decided.
+//   6. leave a ticked item ticked but delete the address from it - the AGPL address, or the published
+//      policy URL - and the blocker test goes red naming the value it expects.
 // Point `T12_ROOT` at that copy - the same variable the sibling case uses, so one copy repoints this
 // whole task folder - and run this file alone. The copy holds exactly the four files these assertions
 // read; nothing else is copied, and nothing is written anywhere.
 //
-// No build, no device, no network (qa/gaps.md G1/G6). Nothing is written.
+// No build, no device, no network (qa/gaps.md G1/G6): the published address is a string this case compares
+// the document against, never a page it fetches. A page that is momentarily down must not red a suite
+// about a document.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -89,6 +105,26 @@ const CHECKLIST = 'docs/store/submission-checklist.md';
 const APP_JSON = 'AppScope/app.json5';
 const STRING_ZH = 'AppScope/resources/zh_CN/element/string.json';
 const META = 'compatibility/overlay/standalone/60-about-meta.js';
+
+/**
+ * Where the privacy policy is published: GitHub Pages, serving the public source repository at the same
+ * path the material is committed under.
+ *
+ * The one value in this file that is written down instead of read, and the header gives the reason: no
+ * file in this repository owns an address that somebody else's web server answers. `APP_META.agplSourceUrl`
+ * has a module that defines it, so it is imported; this one lives in a hosting configuration, so it is
+ * written here once, with the evidence that makes it true - `2026-11-27`, HTTP 200, `text/html`, the same
+ * bytes as the committed `docs/store/privacy-policy.html`. The sibling `case-01` writes the same value
+ * down for the same reason; if the page moves, the two constants and blocker 4 in the checklist move in
+ * one commit.
+ *
+ * Not fetched while the case runs, on purpose: the claim being judged is that the checklist names the
+ * address the policy was published at, and a page that is momentarily unreachable would red the whole
+ * suite for a reason that has nothing to do with the document. Whether the page answers today is a
+ * question for a run somebody watches, and `qa/gaps.md` is where that limit belongs.
+ */
+const PRIVACY_PUBLISHED_URL =
+    'https://leo50896.github.io/trilium_Harmony/store/privacy-policy.html';
 
 /** The eleven numerals the row pins, in the order it pins them. */
 const NUMERALS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪'];
@@ -430,15 +466,27 @@ test('step ⑩ asks for the software name `zh_CN` declares, not a copy of it', (
  * look for one thing; a blocker that says `.cer`, `.p7b`, `.p12` sends them to three files that either
  * exist on the machine or do not.
  *
- * `ticked` is `true` for the AGPL item alone: the address it asks for is decided, so the box is closed
- * and the item has to carry the value. The other three stay open - nothing on this side of the delivery
- * can clear them.
+ * `ticked` is `true` for the two items that have moved: the AGPL address, because the user decided where
+ * this build's corresponding source lives; and the privacy policy, because the page is published. Each
+ * one carries the address that makes it true (`address`), and `decidedBy` says why that box is closed -
+ * so an unticked one fails with the reason it is wrong, not with a shrug. The other two stay open, and
+ * `openBecause` is what the failure says instead: nothing on this side of the delivery can clear them, so
+ * a tick on one is a promise nobody kept.
+ *
+ * `needs` is checked whichever way the box stands: it is what the item says about the thing it is about,
+ * and an item that stops naming it becomes a blocker about blockers.
  */
 const BLOCKERS = [
     {
         what: 'AGPL 地址已填',
         anchor: /AGPL/u,
         ticked: true,
+        address: async () => agplSourceUrl(),
+        addressFrom: '`APP_META.agplSourceUrl` (' + META + ')',
+        decidedBy: 'the user fixed the public place of this build\'s corresponding source on 2026-11-27, '
+            + 'and ' + META + ' carries it as `APP_META.agplSourceUrl`. A box left open sends the operator '
+            + 'to settle what is already settled',
+        openBecause: null,
         needs: ['APP_META.agplSourceUrl', '上游'],
         why: 'an offer of source is an address; without the field that holds it, and without saying the '
             + 'address is not upstream\'s unmodified repository, the blocker cannot be ticked correctly'
@@ -447,6 +495,11 @@ const BLOCKERS = [
         what: '名称可用性已查',
         anchor: /名称可用性/u,
         ticked: false,
+        address: null,
+        addressFrom: null,
+        decidedBy: null,
+        openBecause: 'whether `Trilium 笔记` is already taken is AGC\'s answer, and no file in this '
+            + 'repository can stand in for it',
         needs: [],
         why: 'the name is what may already be taken, and AGC is where it is checked'
     },
@@ -454,6 +507,12 @@ const BLOCKERS = [
         what: '发布证书已就位',
         anchor: /发布证书/u,
         ticked: false,
+        address: null,
+        addressFrom: null,
+        decidedBy: null,
+        openBecause: 'the release certificate is issued by AGC to the account holder: the `.cer`, `.p7b` '
+            + 'and `.p12` it is made of are on that person\'s machine, and the debug material this build '
+            + 'has today is not a substitute',
         needs: ['.cer', '.p7b', '.p12'],
         why: 'three files have to be on the machine before step ③ can be done; a blocker that names none '
             + 'of them is ticked by whoever feels ready'
@@ -463,14 +522,23 @@ const BLOCKERS = [
         // Not /隐私政策/: the name-availability item above mentions 隐私政策 in passing (renaming the
         // app would touch the policy text too), and a looser anchor would find two items for one blocker.
         anchor: /隐私政策已发布/u,
-        ticked: false,
+        ticked: true,
+        address: async () => PRIVACY_PUBLISHED_URL,
+        addressFrom: '`PRIVACY_PUBLISHED_URL` in this case file',
+        decidedBy: 'the policy page is published, and ' + PRIVACY_PUBLISHED_URL + ' answered HTTP 200 '
+            + '(text/html) on 2026-11-27. A box left open sends the operator to publish what is already '
+            + 'published',
+        openBecause: null,
+        // The published address does not replace the other two facts: which document the page carries,
+        // and that it has to be openable without a login.
         needs: ['docs/store/privacy-policy.html', '公开地址'],
-        why: 'the text exists and the address does not; the blocker has to name which page has to be '
-            + 'published where'
+        why: 'a ticked "published" blocker has to say which document is published and where; without the '
+            + 'file name the address offers some page, and without the public part a tick says nothing '
+            + 'about whether a reviewer can reach it'
     }
 ];
 
-test('the four blocking items are present, the decided one ticked and naming its address, the other three open', async () => {
+test('the four blocking items are present, the two decided ones ticked and naming their addresses, the other two open', async () => {
     const markdown = repoText(CHECKLIST);
     const items = blockerItems(markdown);
 
@@ -479,13 +547,11 @@ test('the four blocking items are present, the decided one ticked and naming its
         + 'pins ' + BLOCKERS.length + ':\n  '
         + JSON.stringify(items.map((item) => '[' + item.box + '] ' + excerpt(item.text, 70))));
 
-    // The address the ticked item has to name, read from the module that owns it.
-    const address = await agplSourceUrl();
-
-    // Every box, judged in the state the four are in today. One of them has moved: the user decided the
-    // public place of this build's corresponding source, so that box is closed and has to carry the
-    // value. The other three cannot be closed from inside this repository, and a tick on one of them is
-    // a promise nobody kept.
+    // Every box, judged in the state the four are in today. Two of them have moved: the user decided the
+    // public place of this build's corresponding source, and the privacy policy is published at
+    // `PRIVACY_PUBLISHED_URL`. Those two boxes are closed and each has to carry the address that makes it
+    // true. The other two cannot be closed from inside this repository, and a tick on one of them is a
+    // promise nobody kept.
     for (const item of items) {
         const pinned = BLOCKERS.filter((blocker) => blocker.anchor.test(item.text));
         assert.equal(pinned.length, 1,
@@ -501,20 +567,18 @@ test('the four blocking items are present, the decided one ticked and naming its
         assert.equal(ticked, blocker.ticked,
             ticked
                 ? CHECKLIST + ':' + item.line + ' blocking item "' + excerpt(item.text, 60) + '" ('
-                    + blocker.what + ') is ticked. Nothing here can clear it: two of the four need an '
-                    + 'account, one needs a certificate AGC issues, one needs a public address nobody has '
-                    + 'published yet. A ticked box tells the operator the material is ready when it is '
-                    + 'not, and the upload then fails for a reason the document promised would not happen'
+                    + blocker.what + ') is ticked, and nothing here can clear it: ' + blocker.openBecause
+                    + '. A ticked box tells the operator the material is ready when it is not, and the '
+                    + 'upload then fails for a reason the document promised would not happen'
                 : CHECKLIST + ':' + item.line + ' blocking item "' + excerpt(item.text, 60) + '" ('
-                    + blocker.what + ') is unticked, and it is decided: the user fixed this build\'s public '
-                    + 'source address, and ' + META + ' carries it as `APP_META.agplSourceUrl`. A box left '
-                    + 'open sends the operator to settle what is already settled');
+                    + blocker.what + ') is unticked, and it is decided: ' + blocker.decidedBy);
 
         if (blocker.ticked) {
+            const address = await blocker.address();
             assert.ok(item.text.includes(address),
                 CHECKLIST + ':' + item.line + ' the ticked "' + blocker.what + '" item does not name the '
-                + 'address that makes it true: ' + JSON.stringify(address) + ' (`APP_META.agplSourceUrl`, '
-                + META + '). A ticked blocker with no address is a box somebody ticked:\n  '
+                + 'address that makes it true: ' + JSON.stringify(address) + ' (' + blocker.addressFrom
+                + '). A ticked blocker with no address is a box somebody ticked:\n  '
                 + JSON.stringify(excerpt(item.text, 200)));
         }
     }

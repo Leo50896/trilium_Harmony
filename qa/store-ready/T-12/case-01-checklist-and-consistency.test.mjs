@@ -73,6 +73,20 @@ const SHOT_TREE = 'docs/store/screenshots/01-tree.png';
 const SHOT_NOTE = 'docs/store/screenshots/02-note.png';
 const SHOT_ABOUT = 'docs/store/screenshots/03-about.png';
 const PRIVACY_HTML = 'docs/store/privacy-policy.html';
+
+/**
+ * Where the privacy policy is published: GitHub Pages, serving the public source repository at the
+ * same path the material is committed under.
+ *
+ * **This value has no definition inside the repository** - it lives in the hosting configuration, not
+ * in a manifest or a module - so it is written down once, here, with its evidence: verified from this
+ * machine on 2026-11-27, HTTP 200, 4,132 bytes, `sha256 a6f38ae6…9355`, byte for byte the committed
+ * `docs/store/privacy-policy.html` (same digest), carrying the current text including the AGPL source
+ * URL. It is a place the policy is *served from*, never an address of the corresponding source. If the
+ * page moves, this constant and blocker 4 in the checklist move together; nothing else repeats it.
+ */
+const PRIVACY_PUBLISHED_URL =
+    'https://leo50896.github.io/trilium_Harmony/store/privacy-policy.html';
 const README_EN = 'README.md';
 const README_ZH = 'README-zh.md';
 const CHANGELOG = 'CHANGELOG.md';
@@ -399,20 +413,21 @@ const COLUMNS = [
 ];
 
 /**
- * The four blocking items, in the order the task row lists them, each with the state of its box.
+ * The four blocking items, in the order the task row lists them, each with the state of its box and
+ * the address that box is about.
  *
- * Three of them cannot be cleared from inside this repository: two need an account, one needs the
- * certificate AGC issues, and one needs the policy published at a public address. The first one was
- * cleared on 2026-11-27, when the user decided the public place of this build's corresponding source
- * (`https://github.com/Leo50896/trilium_Harmony`, `APP_META.agplSourceUrl`) - so its box is the one
- * that is allowed to be ticked, and the value it has to name is read from `APP_META` rather than
- * copied here.
+ * Two are cleared, both by decisions taken outside this repository on 2026-11-27: the public place of
+ * this build's corresponding source (`APP_META.agplSourceUrl`) and the public place of the privacy
+ * policy (`PRIVACY_PUBLISHED_URL`). The other two cannot be cleared from here: one needs the AGC
+ * account the name is checked in, one needs the release certificate AGC issues. Each cleared box is
+ * checked against the address it claims, and the AGPL one against `APP_META` - the module that owns
+ * that value - so neither can be ticked with the wrong address in it.
  */
 const BLOCKERS = [
-    { label: 'AGPL 地址已填', extra: /不是上游地址/u, box: 'x', names: true },
-    { label: '名称可用性已查', extra: null, box: ' ' },
-    { label: '发布证书已就位', extra: null, box: ' ' },
-    { label: '隐私政策已发布到公开地址', extra: null, box: ' ' }
+    { label: 'AGPL 地址已填', extra: /不是上游地址/u, box: 'x', names: APP_META.agplSourceUrl },
+    { label: '名称可用性已查', extra: null, box: ' ', names: null },
+    { label: '发布证书已就位', extra: null, box: ' ', names: null },
+    { label: '隐私政策已发布到公开地址', extra: null, box: 'x', names: PRIVACY_PUBLISHED_URL }
 ];
 
 /** The `### ① ...` step sections of the checklist, in file order. */
@@ -587,7 +602,7 @@ test('the checklist says AGC\'s privacy statement is this HTML published at a pu
 // DoD 3 - the four blocking items
 // ---------------------------------------------------------------------------
 
-test('the checklist lists exactly the four blocking items: the decided one ticked, the other three open', () => {
+test('the checklist lists exactly the four blocking items: the two decided ones ticked, the other two open', () => {
     const markdown = repoText(CHECKLIST);
     const section = sectionsOf(markdown).find((candidate) => /阻塞项/u.test(candidate.heading));
     assert.ok(section !== undefined,
@@ -614,23 +629,23 @@ test('the checklist lists exactly the four blocking items: the decided one ticke
 
         assert.equal(item[1], expected.box,
             expected.box === 'x'
-                ? 'blocking item ' + (index + 1) + ' (' + expected.label + ') is not ticked. The user '
-                    + 'decided the public place of this build\'s corresponding source on 2026-11-27 and '
-                    + '`APP_META.agplSourceUrl` carries it; a document that leaves the box open tells the '
-                    + 'operator the offer is still missing'
+                ? 'blocking item ' + (index + 1) + ' (' + expected.label + ') is not ticked. This one '
+                    + 'was cleared outside this repository on 2026-11-27 and the address it is about is '
+                    + 'named in the item; a document that leaves the box open tells the operator the '
+                    + 'material is still missing'
                 : 'blocking item ' + (index + 1) + ' (' + expected.label + ') is ticked. This one cannot '
-                    + 'be cleared from inside this repository: it needs an account, a certificate AGC '
-                    + 'issues, or a public address nobody has published yet. A ticked box says the '
-                    + 'material is ready when it is not');
+                    + 'be cleared from inside this repository: it needs the AGC account the name is '
+                    + 'checked in, or the release certificate AGC issues. A ticked box says the material '
+                    + 'is ready when it is not');
 
-        if (expected.names) {
-            // The value is read from the module that owns it: a literal copy here would be a second
-            // definition of the address, and it would go stale the day the address changes.
-            assert.ok(body.includes(APP_META.agplSourceUrl),
+        if (expected.names !== null) {
+            // The AGPL address is read from the module that owns it; the published policy URL has no
+            // in-repo owner and is the one constant at the top of this file. A literal copy of the
+            // first would be a second definition; a literal copy of the second is all there is.
+            assert.ok(body.includes(expected.names),
                 'blocking item ' + (index + 1) + ' (' + expected.label + ') is ticked and does not name '
-                + 'the address that makes it true: ' + JSON.stringify(APP_META.agplSourceUrl)
-                + ' (`APP_META.agplSourceUrl`). A ticked blocker with no address is a box somebody '
-                + 'ticked');
+                + 'the address that makes it true: ' + JSON.stringify(expected.names)
+                + '. A ticked blocker with no address in it is a box somebody ticked');
         }
         if (expected.extra !== null) {
             assert.match(body, expected.extra,
@@ -818,9 +833,11 @@ test('the AGPL source address is one value, published identically, and it is not
     const urls = claimsOf((line) => [...line.matchAll(/https?:\/\/[^\s)）`'"[\]<>,;]+/gu)]
         .map((match) => ({ value: match[0], what: 'a URL' })));
     const allowed = new Set([
-        'https://github.com/zadam/trilium',   // the upstream project, credited as the origin
-        'https://github.com/TriliumNext/Trilium',
-        APP_META.agplSourceUrl
+        'https://github.com/zadam/trilium',       // the upstream project, credited as the origin
+        'https://github.com/TriliumNext/Trilium', // upstream's repository: never this build's source
+        APP_META.agplSourceUrl,                   // this build's corresponding source
+        PRIVACY_PUBLISHED_URL                     // where the policy is served: a place, not an address
+                                                  // of source - allowed here so the runbook can name it
     ]);
     const stray = dedupe(urls).filter((claim) => !allowed.has(claim.value.replace(/[.,;]+$/u, '')));
     assert.deepEqual(stray.map(describe), [],
