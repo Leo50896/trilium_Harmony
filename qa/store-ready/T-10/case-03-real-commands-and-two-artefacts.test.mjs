@@ -14,16 +14,21 @@
 // makes. What it deliberately does NOT repeat from `case-01`:
 //   * `case-01` counts the seven step headings, the three labels per step, the absence of secret material and
 //     the presence of the required sentences. It asserts that words are there.
-//   * this case asserts *identity*: the keys step 5 shows are the keys `build-profile.json5` has; the debug
-//     values the manual tells the reader to restore are that file's values; the command names a file that
+//   * this case asserts *identity*: the keys step 5 shows are the keys `build-profile.json5` has; each of the
+//     file's two blocks is printed with that block's own three files and alias; the command names a file that
 //     exists; both artifact paths are the ones `build-app.mjs` writes for this product; and no sentence gives
 //     an artifact the other one's role.
 //   * where the two touch — `code:9568320` — the claim differs. `case-01` asks whether the code is written
 //     down. This case asks whether the command carrying it targets the real `.app`: a manual that pasted the
 //     error text but aimed it at the HAP would be worse than one that omitted it.
 //
+// The file carries two `signingConfigs` blocks (`default` for debug material, `release` for release material)
+// and `products[0].signingConfig` names which one signs. So the block this case compares the manual against is
+// the one that name selects — never `signingConfigs[0]`, which is the debug block.
+//
 // Traceability, one line per assertion group: DoD 2 → tests 1 and 2 (the command, the seven `signingConfigs`
-// keys and the `signingConfig` name); DoD 4 → tests 3 and 4 (both artifact paths, and the two roles).
+// keys, both blocks the file has, and the `signingConfig` name that selects one of them); DoD 4 → tests 3 and 4
+// (both artifact paths, and the two roles).
 //
 // Scope: `docs/store/signing.md` only, T-10's own product. Whether *other* M3 documents repeat the two roles
 // wrongly is the submission checklist's job (M3-07 / T-12), not this file's; naming that here keeps this case
@@ -65,6 +70,17 @@ const buildAppPath = join(repoRoot, 'compatibility', 'build', 'build-app.mjs');
  */
 function normalize(path) {
     return path.replace(/\\/g, '/');
+}
+
+/**
+ * `normalize` for a value that may be missing.
+ *
+ * The per-block comparison walks keys the manual is not guaranteed to have printed, and `normalize(undefined)`
+ * is a `TypeError` — a crash that names no block, no key and no file. A missing value stays missing here and is
+ * compared as missing, so the failure says "the manual gives this as undefined" instead.
+ */
+function normalizeValue(value) {
+    return typeof value === 'string' ? normalize(value) : value;
 }
 
 /** A repository file as UTF-8 text, with a message that says which file and why it is needed. */
@@ -218,25 +234,41 @@ test('T-10 DoD 2: the packaging command is the real file, and no other spelling 
 // 2. the seven signing keys are the seven this repository really has
 // ---------------------------------------------------------------------------
 
-test('T-10 DoD 2: step 5 names exactly the `signingConfigs` keys `build-profile.json5` has, and the name it points at', () => {
+test('T-10 DoD 2: step 5 prints both `signingConfigs` blocks this file has, with each block\'s own paths, and the name `products` selects', () => {
     const text = manualText();
     const flat = text.replace(/\s+/g, ' ');
 
-    // --- the repository's own signing block ----------------------------------------------------------------
+    // --- the repository's own signing block, and which of its blocks the product selects -------------------
     const profile = readJson5(readText(rootProfilePath, 'build-profile.json5'), 'build-profile.json5');
     assert.equal(Array.isArray(profile?.app?.signingConfigs), true,
         'build-profile.json5 has no `app.signingConfigs` array. Step 5 tells the reader to edit that block, so '
         + 'the manual would be pointing at a key this file does not carry');
-    const signingConfig = profile.app.signingConfigs[0];
-    const material = signingConfig?.material;
-    assert.equal(typeof material, 'object',
-        'the first entry of build-profile.json5 `signingConfigs` has no `material` object. Step 5 shows the '
-        + 'reader a `material` block; if this file has none, the shape the manual teaches is not this '
-        + 'repository\'s shape');
+    const signingConfigs = profile.app.signingConfigs;
     const productRow = profile?.app?.products?.[0];
     assert.equal(typeof productRow, 'object',
         'build-profile.json5 has no `app.products[0]`. The manual says `products` keeps pointing at the signing '
         + 'config\'s name, and that sentence needs a product row to be true of');
+    assert.equal(typeof productRow.signingConfig, 'string',
+        'build-profile.json5 `products[0].signingConfig` is ' + JSON.stringify(productRow.signingConfig) + ', '
+        + 'not a name. That field is the one line step 5 says decides which block signs, so a file without it '
+        + 'has no answer to "which block is this build using"');
+
+    // Which block signs is the product's choice, not the array's first element. The file carries `default`
+    // (debug material) and `release` (release material), and `products[0].signingConfig` is `"release"`, so
+    // reading element 0 here would hold the manual's release block against the debug material and call every
+    // correct path in it wrong. Selecting by name is what the manual tells the reader the build does.
+    const signingConfig = signingConfigs.find((entry) => entry?.name === productRow.signingConfig);
+    assert.equal(typeof signingConfig, 'object',
+        'build-profile.json5 `products[0].signingConfig` names ' + JSON.stringify(productRow.signingConfig)
+        + ', and no `signingConfigs` entry carries that name. The entries are '
+        + JSON.stringify(signingConfigs.map((entry) => entry?.name)) + ', so the build is pointed at a block '
+        + 'that is not in the file: nothing it selects can be signed, and the manual has no block this file '
+        + 'agrees with to be compared against');
+    const material = signingConfig.material;
+    assert.equal(typeof material, 'object',
+        'the ' + JSON.stringify(signingConfig.name) + ' entry of build-profile.json5 `signingConfigs` — the one '
+        + '`products[0].signingConfig` selects — has no `material` object. Step 5 shows the reader a `material` '
+        + 'block; if the selected entry has none, the shape the manual teaches is not this repository\'s shape');
 
     // --- the manual's step-5 block, parsed the same way ----------------------------------------------------
     const block = fencedBlocks(text).find((candidate) => candidate.includes('"signingConfigs"'));
@@ -248,13 +280,31 @@ test('T-10 DoD 2: step 5 names exactly the `signingConfigs` keys `build-profile.
     assert.equal(Array.isArray(snippet?.signingConfigs), true,
         'the manual\'s step-5 block does not parse as a `signingConfigs` array, so the reader cannot copy it '
         + 'into build-profile.json5');
-    const shown = snippet.signingConfigs[0];
-    const shownMaterial = shown?.material;
+    // --- a) the manual shows the same blocks the file has, and the selected one is among them --------------
+    // Step 5 now documents two blocks side by side, and its whole safety argument is that switching signature
+    // is one line in `products` and neither block's values move. That is only checkable while the manual's list
+    // of block names is the file's list: a name the manual omits is a block the reader never learns sits beside
+    // the one they just filled, and a name it invents is a block they will paste in beside the two real ones.
+    const realNames = signingConfigs.map((entry) => entry?.name).sort();
+    const shownNames = snippet.signingConfigs.map((entry) => entry?.name).sort();
+    assert.deepEqual(shownNames, realNames,
+        'the manual\'s step-5 block names ' + JSON.stringify(shownNames) + ', and build-profile.json5 has '
+        + JSON.stringify(realNames) + '. The manual tells the reader the file carries these blocks and that the '
+        + 'build picks one of them by name; a name in only one of the two lists is a block they cannot fill '
+        + '(the manual has it, the build never reads it) or cannot find (the file has it, the page never '
+        + 'mentions it)');
+    const shown = snippet.signingConfigs.find((entry) => entry?.name === productRow.signingConfig);
+    assert.equal(typeof shown, 'object',
+        'the manual\'s step-5 block has no `signingConfigs` entry named '
+        + JSON.stringify(productRow.signingConfig) + ' — the name `products[0].signingConfig` selects. The '
+        + 'manual shows ' + JSON.stringify(shownNames) + ', and the block that actually signs this build is the '
+        + 'one the reader has to get right, so it is the one that has to be on the page');
+    const shownMaterial = shown.material;
     assert.equal(typeof shownMaterial, 'object',
-        'the manual\'s step-5 block has no `material` object — the block a reader copies has to be the block '
-        + 'this repository has');
+        'the manual\'s ' + JSON.stringify(shown.name) + ' block has no `material` object — the block a reader '
+        + 'copies has to be the block this repository has');
 
-    // --- a) same keys, both directions --------------------------------------------------------------------
+    // --- b) same keys, both directions --------------------------------------------------------------------
     const realKeys = Object.keys(material).sort();
     const shownKeys = Object.keys(shownMaterial).sort();
     const missing = realKeys.filter((key) => !shownKeys.includes(key));
@@ -267,12 +317,10 @@ test('T-10 DoD 2: step 5 names exactly the `signingConfigs` keys `build-profile.
         + 'with an empty one); a phantom key is one the reader hunts for and cannot find, which is how a '
         + 'correct file gets edited into a broken one');
 
-    // --- b) the signingConfig's own name, and the name `products` must keep pointing at -------------------
-    assert.equal(shown.name, signingConfig.name,
-        'the manual\'s block is named ' + JSON.stringify(shown.name) + ' and the entry in build-profile.json5 is '
-        + 'named ' + JSON.stringify(signingConfig.name) + '. The name is what `products[].signingConfig` '
-        + 'selects; a second name in the file is a block nothing points at, and the build keeps signing with '
-        + 'the old one without saying so');
+    // --- c) the shape a reader copies, and the name `products` must keep pointing at ----------------------
+    // The block each side is about was already fixed by the two `find`s above (both keyed on
+    // `products[0].signingConfig`), so what is left to compare here is the rest of the shape, and the prose
+    // that tells the reader which block the build is using.
     assert.equal(shown.type, signingConfig.type,
         'the manual\'s block says `"type": ' + JSON.stringify(shown.type) + '` and this repository\'s says '
         + JSON.stringify(signingConfig.type) + '. The row asks the manual to show the real shape, and the type '
@@ -292,31 +340,37 @@ test('T-10 DoD 2: step 5 names exactly the `signingConfigs` keys `build-profile.
         'the manual says `products` points at ' + JSON.stringify(productsMention[1]) + ', and build-profile.json5 '
         + 'selects ' + JSON.stringify(productRow.signingConfig) + '. These are the same name or the release '
         + 'build signs with the debug block and says `buildMode=release` while doing it');
-    assert.equal(productRow.signingConfig, signingConfig.name,
-        'build-profile.json5 is already inconsistent with itself: `products[0].signingConfig` is '
-        + JSON.stringify(productRow.signingConfig) + ' and the only `signingConfigs` entry is named '
-        + JSON.stringify(signingConfig.name) + '. The manual cannot be checked against a file that disagrees '
-        + 'with itself, so this is reported here rather than guessed at');
 
-    // --- c) the values the manual tells the reader to restore are that file's values ----------------------
-    // Step 5 says: copy the debug block aside first, or write these four back. If the four it names are not the
-    // four the file holds, "换回来" restores a config that cannot sign, and the reader will not find out until
-    // the next debug build.
-    const restore = new Map([...text.matchAll(/`(certpath|profile|storeFile|keyAlias)`\s*=\s*`([^`]+)`/g)]
-        .map((match) => [match[1], match[2]]));
-    for (const key of ['certpath', 'profile', 'storeFile', 'keyAlias']) {
-        assert.equal(restore.has(key), true,
-            'step 5 does not give the reader the debug value of `' + key + '` to restore after the release '
-            + 'build. The manual tells them to put the debug block back; the four values it hands over are the '
-            + 'only way to do that without owning a copy of the file');
-        assert.equal(normalize(restore.get(key)), normalize(material[key]),
-            'step 5 says the debug `' + key + '` is ' + JSON.stringify(restore.get(key)) + ', and '
-            + 'build-profile.json5 holds ' + JSON.stringify(material[key]) + '. Restoring the value the manual '
-            + 'names gives the reader a config that no longer matches the debug certificate, profile or '
-            + 'keystore on their machine — and nothing about that failure points back at this sentence');
+    // --- d) every block the file has is printed with that block's own three files and alias ----------------
+    // Step 5 keeps both blocks in the file at once and says switching signature is one line in `products`, not
+    // a value moved from one block to the other. That is only safe while each block the manual prints carries
+    // that block's own paths: the two blocks' files have the same names in two directories (`debug/` and
+    // `release/`), so the debug `storeFile` pasted into the release block copies without complaint, signs with
+    // the debug keystore, and fails at the signing step with a message about the certificate that never names
+    // this line. Iterating the file's entries rather than the manual's is deliberate: a block the manual drops
+    // entirely is (a)'s finding, and this one is about the blocks the reader is actually handed.
+    const shownBlocksByName = new Map(snippet.signingConfigs.map((entry) => [entry?.name, entry]));
+    for (const [index, realBlock] of signingConfigs.entries()) {
+        const shownBlock = shownBlocksByName.get(realBlock?.name);
+        assert.equal(typeof shownBlock, 'object',
+            'the manual\'s step-5 block carries no `signingConfigs` entry named ' + JSON.stringify(realBlock?.name)
+            + ' (build-profile.json5 entry ' + index + ', `type` ' + JSON.stringify(realBlock?.type) + '). The '
+            + 'manual shows ' + JSON.stringify([...shownBlocksByName.keys()]) + '; a block of this file with no '
+            + 'counterpart on the page is one the reader cannot check and will not know to keep in step');
+        const realMaterial = realBlock?.material ?? {};
+        const shownBlockMaterial = shownBlock?.material ?? {};
+        for (const key of ['certpath', 'profile', 'storeFile', 'keyAlias']) {
+            assert.equal(normalizeValue(shownBlockMaterial[key]), normalizeValue(realMaterial[key]),
+                'the manual\'s ' + JSON.stringify(realBlock?.name) + ' block gives `' + key + '` as '
+                + JSON.stringify(shownBlockMaterial[key]) + ', and build-profile.json5\'s '
+                + JSON.stringify(realBlock?.name) + ' block holds ' + JSON.stringify(realMaterial[key]) + '. '
+                + 'Each block names its own certificate, profile, keystore and alias: one of the other block\'s '
+                + 'values reads perfectly and signs with the wrong material, and the build fails at signing with '
+                + 'a message about the certificate, never about this line');
+        }
     }
 
-    // --- d) the block's values are the files step 2, 3 and 4 produce -------------------------------------
+    // --- e) the block's values are the files step 2, 3 and 4 produce -------------------------------------
     // One alias, one keystore, two keytool commands: the manual says the alias in `signingConfigs` must be the
     // alias the keystore was made with, or the certificate AGC signs will not match the private key.
     const aliases = [...text.matchAll(/-alias\s+([^\s`]+)/g)].map((match) => match[1]);
@@ -341,7 +395,7 @@ test('T-10 DoD 2: step 5 names exactly the `signingConfigs` keys `build-profile.
             + 'means it signs with a keystore the reader never made');
     }
 
-    // --- e) the file step 5 sends the reader to is the one that carries the block -------------------------
+    // --- f) the file step 5 sends the reader to is the one that carries the block -------------------------
     // The manual says "仓库根的 build-profile.json5（不是 entry/build-profile.json5）". Both files exist, so the
     // parenthetical is a real fork in the road, and the root one is right only because it is the one with
     // `signingConfigs` in it.

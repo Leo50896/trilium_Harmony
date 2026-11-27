@@ -404,6 +404,35 @@ test('the page carries the app name, the version and the licence as AGPL-3.0 - t
     assert.ok(text.includes(data.packageName), 'the bundle name, so a reader can match the listing');
 });
 
+test('the second name line is there when it IS a second name, and only then (CRD 0005)', () => {
+    const doc = fakeDocument();
+    const data = meta().APP_META;
+
+    // Today's data names the app once for every language (CRD 0005), so the page must print it once:
+    // two identical lines under one another is not "both names", it is one name twice.
+    const single = about().renderAboutPage(doc);
+    assert.equal(nodesWithClass(single, 'tn-about-app-name').length, 1,
+        'the page has one name line; `appNameZh` and `appNameEn` are the same string today');
+    assert.equal(nodesWithClass(single, 'tn-about-app-name-en').length, 0,
+        'and no second line repeating it');
+
+    // A locale that ever names the app differently gets that line back. This half is what keeps the
+    // two-line branch alive: with one name in the manifests, nothing else in the suite would notice if
+    // the `tn-about-app-name-en` line were deleted outright.
+    const differing = { ...data, appNameEn: 'Trilium Notes' };
+    const two = about().renderAboutPage(doc, differing);
+
+    const chinese = nodesWithClass(two, 'tn-about-app-name');
+    const english = nodesWithClass(two, 'tn-about-app-name-en');
+    assert.equal(chinese.length, 1, 'the first line is still the Chinese resource');
+    assert.equal(chinese[0].textContent, differing.appNameZh, 'and it says what `appNameZh` says');
+    assert.equal(english.length, 1,
+        'when `appNameEn` differs it gets its own line - the branch the one-name decision must not delete');
+    assert.equal(english[0].textContent, differing.appNameEn, 'and it says what `appNameEn` says');
+    assert.ok(textOfPage(two).includes(differing.appNameEn),
+        'so the English name a store listing would show is on the page after all');
+});
+
 // ---------------------------------------------------------------------------
 // The privacy text on the page: the same blocks, in the same order
 // ---------------------------------------------------------------------------

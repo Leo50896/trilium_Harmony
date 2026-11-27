@@ -40,8 +40,12 @@
 export const APP_META = {
     /** `AppScope/resources/zh_CN/element/string.json` → `app_name`. */
     appNameZh: 'Trilium 笔记',
-    /** `AppScope/resources/base/element/string.json` → `app_name`; what the store listing shows. */
-    appNameEn: 'Trilium Notes',
+    /**
+     * `AppScope/resources/base/element/string.json` → `app_name`; what the store listing shows. CRD 0005
+     * made one name for every system language, so this equals `appNameZh` on purpose: the two fields stay
+     * apart because they come from two resource files, not because there are two names.
+     */
+    appNameEn: 'Trilium 笔记',
     /** `AppScope/app.json5` → `versionName`. */
     version: '1.0.0',
     /** `AppScope/app.json5` → `bundleName`. */

@@ -232,6 +232,8 @@
 
 ## G31 — `qa/T-10` 的 HAP 扫描需要构建产物；干净检出上先构建才绿
 
+> **2026-11-27 更正（`case-05` 从「要求存在」改为「存在才算」）**：上面把 `qa/T-01/case-05` 算作一处需要先构建的红，已不成立——它现在只在构建缓存**存在**时数命中并核对打印的数字；`entry/build` 在盘上（今天 1742 文件、0 命中）就必须被计入、被读内容，数字要与直接走一遍该目录一致；`entry/.test` 不在盘上就打一行 `ABSENT today` 并说明 DoD 2 是按名字排除，**不算失败**。它也没有被放松成「可以藏东西」：新增的子用例在临时树里给两个缓存各放一个命中的陈旧副本，要求两桶各数出并打印，再删掉 `entry/.test` 重跑仍绿。
+
 - **缺口**：`T-10` 的产物扫描按 CRD 0003「找不到 `modules.abc` 就红」，而 `*.hap`、`entry/build/` 都不入库，所以干净检出上直接跑 `qa/run-all.ps1` 会因这一条红；同理 `qa/T-08` 的清单校验、`qa/T-03` 的打包比对与 `qa/T-01/case-13` 的清单校验也需要构建产物。**（2026-11-25 追加：`qa/T-01/case-13-manifest-two-lines-gone.test.mjs` 与 `qa/T-01/case-05-no-biometric-in-tree.test.mjs` 是第四、第五处——两者都会在缺构建产物时红并提示先跑 `node compatibility/build/build-hap.mjs`（`case-13` 缺 `rawfile/standalone/`；`case-05` 缺 `entry/build`、`entry/.test`，它的消息里写着 `run node compatibility/build/build-hap.mjs first`），都不 skip。）** **（2026-11-25 追加：`qa/T-54/case-13-artifact-strings.test.mjs` 是第六处——缺 `rawfile/standalone/src/main-*.js` 时它红并提示先跑 `node compatibility/build/build-hap.mjs`；它把「0 个文件」与「多于 1 个文件」分成两种红，都不 skip。同类还有两处：`qa/T-54/case-14-table-equals-artifact.test.mjs` 读同一个 `main-<hash>.js`，`qa/T-02b/case-04-manifest-recompute.test.mjs` 校验同一份包，也都红。）**
 - **为什么**：这是 DoD 的字面结果（缺产物要红，不许 skip），不是用例写错；但「默认测试在干净检出上全绿」这句话因此不成立。**（2026-11-27 追加：`store-ready` 又添三处——`qa/store-ready/T-04/case-02-no-spec-ts-in-package.test.mjs` 读 `rawfile/standalone/`；`qa/store-ready/T-02/case-06-refusal-set.test.mjs` 在真树上跑 `build-icons.mjs --check`，它从被 gitignore 的上游图派生；`qa/store-ready/T-07/case-06-packaged-four-overlay-files.test.mjs` 读打包树与清单的哈希是否相等。三处缺包时都红并提示先构建，都不 skip；`qa/store-ready/T-05/case-03-real-app-decoded-api.test.mjs` 是本轮第四处——它读 `.app` 与盘上签名 HAP，缺任一个就红，消息里写着重跑 `build-hap.mjs` 再跑 `build-app.mjs`。）**
 - **补偿**：README.md 与 README-zh.md 已写明（2026-11-24）：先 `node compatibility/build/build-hap.mjs`，再跑 `qa/run-all.ps1`；干净检出上第一次构建还要取源与 `pnpm install`（G28、CRD 0013）。
@@ -358,6 +360,8 @@
 - **2026-11-25 追加（`resume-chunks`）**：同一类上限这一轮落到 `requestAnimationFrame` 上，单记在 **G60**，本节不复述。
 
 ## G46 — 「全树零命中」这类命令，在跑过构建的树上会命中 git 忽略的构建缓存
+
+> **2026-11-27 更正（`case-05` 不再要求那两个目录存在）**：清缓存只改变「有没有可数」，不改变判据；`hvigor clean` 之后这条用例照旧绿。
 
 - **缺口**：`T-01` DoD 2 那条搜索命令的排除表原来只有 `node_modules|rawfile|Trilium-0.107.0|.dsh-crew|qa`，而 `entry/build/`、`entry/.test/` 里留着**改动前**的 ArkTS 编译缓存：`core/auth-gate.ts`、`host/kit/UserAuth.ts`、`ids_map/id_defined.json`，文件时间 2026-11-24，**早于**源码被删的 2026-11-25 04:13。两个目录被 `.gitignore` 排除、不入库、不进包，但不在排除表里 —— 所以「源码树零命中」成立，而 DoD 给的**命令**不成立（实测 5 行输出，DoD 原文命令原样跑出来的就是这 5 行）。
 - **为什么**：排除表当初是照「别自命中」写的（`qa/`），没人想到生成目录；而 DoD 7 又要求跑一次构建，**增量构建不会清掉已删源码的编译缓存**（这正是那 5 个文件的来历），所以「跑一次清理就好」不成立。
@@ -612,3 +616,10 @@ espond() 内部的并发与顺序仍无判据
 - **为什么**：①要懂两种语言的人读，套件里没有这个判据，也不该有；②把条数写成断言等于要求「译文不许合并两句」，那是审校规范，不是 DoD 3 的要求，写成硬判据会在一次合理的译校之后误红。
 - **补偿**：`case-02` 把「小节位置」「代码块逐字按序」「路径与命令集合」「列表形态」钉住，其中任一漂移都会点名第几个小节、哪一侧；命令这类读者真正抄走的东西，两条路径（代码块与反引号）都已守住。
 - **谁能补**：①由文档评审人对着两份 README 逐节读一遍，或让下一次改动 README 的作业把「一句话的中文与英文各自独立翻译」写进 DoD；②若要判段内散文漂移，得先有一份段落级对照表（谁维护它，就先解决它过期的问题，同 G25 的形状）。
+
+## G85 — 「哪一块签名」只被证明写在文件里，没被证明 hvigor 真的按它选
+
+- **缺口**：`qa/store-ready/T-10/case-03-real-commands-and-two-artefacts.test.mjs` 证明 `products[0].signingConfig` 指向的那一块在 `signingConfigs` 里存在，且手册逐块印的 `certpath`/`profile`/`storeFile`/`keyAlias` 与文件逐块一致。它证不到的是**选择本身生效**：hvigor 真的按那一行的名字取块，而不是按数组顺序或上一份缓存。今天两块都填满、`keyAlias` 又同名，签错了照样 exit 0。
+- **为什么**：要知道签名步用的是哪张证书，必须真跑一次 `node compatibility/build/build-app.mjs` 并读签名步的输入（G6 不许构建进套件；G79 记的是同一处的另一半）。
+- **补偿**：手册第 5 步把判据写给了读者（看 `"signingConfig"` 那一行），并明说签错时「构建照样成功，日志里只有一个签名步骤，它不会告诉你签错了证书」；`inspect-package.mjs` 的六条不判签名者是谁。
+- **谁能补**：一次真构建后解 `.app` 的签名块（或读 hvigor 日志里 `SignApp` 用的 material），写进 `<job folder>/evidence/`；或让 `build-app.mjs` 在签名前打一行所选 config 的名字，下次构建的日志自己回答。

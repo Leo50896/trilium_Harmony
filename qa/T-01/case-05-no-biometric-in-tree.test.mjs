@@ -25,13 +25,21 @@
 //   2. with exactly DoD 2 v7's exclusion set and exactly its six file extensions, the source tree holds
 //      neither name;
 //   3. the exclusion set does work, and only on the seven folders the DoD names - `qa/` is expected to
-//      hold hits (that is why CRD 0002 added it), and the two build caches are expected to hold the
-//      stale copies CRD 0005 talks about;
-//   4. those build-cache hits are counted twice and the two counts agree: once through the exclusion
-//      bucket, once by walking `entry/build` and `entry/.test` directly. Every file filed under them
-//      really lives inside one of them, and `entry/build-profile.json5` is not filed under either, so
-//      the exclusion cannot be a hiding place;
-//   5. the very same predicate comes out RED on the pre-change tree (commit `2ed2ef9`), so the green
+//      hold hits (that is why CRD 0002 added it);
+//   4. whichever of the two build caches CRD 0005 excludes is on disk today is counted twice and the two
+//      counts agree: once through the exclusion bucket, once by walking that folder directly - both its
+//      hits and the files the DoD's `-Include` list opened. Every file filed under them really lives
+//      inside one of them, and `entry/build-profile.json5` is not filed under either, so the exclusion
+//      cannot be a hiding place. A cache that is NOT on disk is reported as absent and is not a
+//      failure: DoD 2 excludes both folders by name, so a tree whose build wrote only one of them has
+//      nothing there to exclude. (2026-11-27: this tree's release build wrote `entry/build` and not
+//      `entry/.test`, which is what made the earlier "both must exist" assertion red on a sound tree.)
+//   5. because today's caches can hold zero hits, the counting is proven where it can be proven: on a
+//      synthetic copy this case writes itself, a cache holding a stale compiled copy is counted and
+//      printed; the same copy with that cache deleted stays green, files nothing under it, and says so.
+//      That is the assertion that must not weaken: a cache which exists and is not counted is a hole;
+//      a cache which does not exist is not.
+//   6. the very same predicate comes out RED on the pre-change tree (commit `2ed2ef9`), so the green
 //      of test 2 is a green that can go red.
 //
 // The exclusion set is NOT wider than DoD 2 v7's seven entries, and the case asserts that its own
@@ -299,6 +307,50 @@ function safeRealPath(path) {
     }
 }
 
+/**
+ * Is this path a folder right now? Used only to decide whether one of the DoD-excluded build caches is
+ * present in the tree being measured - a question that has an answer, and is not a verdict: see test 4.
+ */
+function isDirectory(path) {
+    try {
+        return statSync(path).isDirectory();
+    } catch (error) {
+        return false;
+    }
+}
+
+/**
+ * How many files the DoD's `-Include` list would open inside `directory`, counted by walking it
+ * directly - the same second reading `scanDirectoryAlone` gives for hits, applied to the file tally.
+ * It is here because a cache can legitimately hold zero hits today: without it, a tally that silently
+ * lost the whole folder would look exactly like a folder that is clean.
+ */
+function countCandidateFiles(directory) {
+    let count = 0;
+    const stack = [directory];
+    while (stack.length > 0) {
+        const current = stack.pop();
+        let entries;
+        try {
+            entries = readdirSync(current, { withFileTypes: true });
+        } catch (error) {
+            continue;
+        }
+        for (const entry of entries) {
+            const absolute = join(current, entry.name);
+            if (entry.isDirectory()) {
+                stack.push(absolute);
+                continue;
+            }
+            if (entry.isFile() === false || EXTENSIONS.has(extname(absolute).toLowerCase()) === false) {
+                continue;
+            }
+            count += 1;
+        }
+    }
+    return count;
+}
+
 function describeHits(hits) {
     return hits.map((hit) => relativeLabel(hit.path) + ':' + hit.line + ' [' + hit.name + '] ' + hit.text);
 }
@@ -418,29 +470,80 @@ test('T-01 DoD 2: the excluded folders hold both names, and they are the seven t
 });
 
 // ---------------------------------------------------------------------------
-// 4. The two excluded build caches are counted, not hidden
+// 4. The excluded build caches that exist are counted, not hidden - and one that does not exist is
+//    reported as absent, not treated as a failure
 // ---------------------------------------------------------------------------
 
 test('T-01 DoD 2: the excluded build caches\' hits are counted and printed, and the count is real', () => {
     const result = repositoryScan();
 
-    const buckets = BUILD_CACHE_GROUPS.map((group) => result.excluded.get(group));
-    for (let index = 0; index < BUILD_CACHE_GROUPS.length; index += 1) {
-        assert.ok(buckets[index] !== undefined,
-            'the walk never entered ' + BUILD_CACHE_GROUPS[index] + ', so its hits would be neither '
-            + 'printed nor counted. If that folder does not exist, no build has run in this tree yet, and '
-            + 'this case can only do its job after one (the same class as G31): run '
-            + '`node compatibility/build/build-hap.mjs` first. The walk found: '
+    // Which of the two git-ignored caches this tree has on disk right now. A cache that is not there is
+    // not a hole in the measurement: DoD 2 excludes both folders BY NAME, so on a tree whose build never
+    // wrote one of them there is nothing under that name to exclude, and saying so is the honest report.
+    // The direction that must never pass is the other one - a cache that IS on disk and is not counted.
+    // That is asserted below, and test 5 proves the counting fires when a cache really holds a hit.
+    const presence = BUILD_CACHE_GROUPS.map((group) => {
+        const directory = join(repoRoot, group);
+        return { group: group, directory: directory, exists: isDirectory(directory) };
+    });
+
+    for (const cache of presence) {
+        console.log('[C-05] ' + cache.group + ': ' + (cache.exists
+            ? 'present on disk - hits and walked files are counted and printed below'
+            : 'ABSENT today - DoD 2 excludes this folder by name, so a tree with no such build cache has '
+                + 'nothing there to exclude. Not a failure, and no hits are being reported for it'));
+    }
+    const absent = presence.filter((cache) => cache.exists === false).map((cache) => cache.group);
+    console.log('[C-05] build caches absent today: ' + (absent.join(', ') || '(none)') + ' of '
+        + BUILD_CACHE_GROUPS.join(', '));
+
+    // Every cache that exists has to be entered, content-read, and printed with the folder's OWN numbers:
+    // both the hits and the files the DoD's `-Include` list would open in it. The file tally is checked
+    // too, because a cache can hold zero hits today and still has to prove the walk went through it.
+    for (const cache of presence) {
+        const bucket = result.excluded.get(cache.group);
+
+        if (cache.exists === false) {
+            assert.equal(bucket, undefined,
+                cache.group + ' is not on disk, yet the walk filed file(s) under it. Nothing can live in '
+                + 'a folder that does not exist, so the exclusion pattern is matching a path that is not '
+                + 'that folder - exactly the prefix-match defect CRD 0006 was written for.');
+            continue;
+        }
+
+        assert.ok(bucket !== undefined,
+            cache.group + ' is on disk, yet the walk never entered it, so its hits would be neither '
+            + 'printed nor counted. That is a real hole in the measurement - unlike a cache that is '
+            + 'simply absent, which is reported above and is not a failure. The walk found: '
             + describeExcluded(result).join(' | '));
-        assert.equal(buckets[index].scanned, true,
-            BUILD_CACHE_GROUPS[index] + ' has to be content-read, not merely counted: its hit count is '
-            + 'what the DoD asks to be printed');
+        assert.equal(bucket.scanned, true,
+            cache.group + ' has to be content-read, not merely counted: its hit count is what the DoD '
+            + 'asks to be printed');
+
+        const directHits = scanDirectoryAlone(cache.directory);
+        const directFiles = countCandidateFiles(cache.directory);
+        console.log('[C-05] ' + cache.group + ': ' + bucket.files.length + ' walked file(s), '
+            + bucket.hits.length + ' hit(s) - the same folder walked directly: ' + directFiles
+            + ' file(s), ' + directHits.length + ' hit(s)');
+
+        assert.equal(bucket.hits.length, directHits.length,
+            'the printed hit count for ' + cache.group + ' has to be that folder\'s own count: the '
+            + 'bucket says ' + bucket.hits.length + ', a direct walk says ' + directHits.length + ':\n  '
+            + (describeHits(directHits).join('\n  ') || '(none)'));
+        assert.equal(bucket.files.length, directFiles,
+            'the walk has to open every file of ' + cache.group + ' that the DoD\'s `-Include` list names: '
+            + 'the bucket counted ' + bucket.files.length + ' file(s), a direct walk counts ' + directFiles
+            + '. A cache with zero hits still proves the counting is real this way, and a tally that lost '
+            + 'the whole folder cannot pass for a clean one.');
     }
 
+    const buckets = BUILD_CACHE_GROUPS
+        .map((group) => result.excluded.get(group))
+        .filter((bucket) => bucket !== undefined);
     const cacheHits = buckets.flatMap((bucket) => bucket.hits);
     const cacheFiles = buckets.flatMap((bucket) => bucket.files);
-    console.log('[C-05] build-cache hits (entry/build + entry/.test, excluded by CRD 0005): '
-        + cacheHits.length);
+    console.log('[C-05] build-cache hits (the caches of ' + BUILD_CACHE_GROUPS.join(' + ')
+        + ' that exist, excluded by CRD 0005): ' + cacheHits.length);
     console.log('[C-05] build-cache hit lines:\n  ' + (describeHits(cacheHits).join('\n  ') || '(none)'));
 
     // Every one of those hits is a stale compiled copy inside the two git-ignored caches; a hit that
@@ -471,14 +574,6 @@ test('T-01 DoD 2: the excluded build caches\' hits are counted and printed, and 
         'entry/build-profile.json5 is a tracked product file: the walk has to look inside it');
     console.log('[C-05] entry/build-profile.json5: walked and checked, in no excluded bucket');
 
-    // Independent cross-check: walk the two folders directly and compare the number with the bucket's.
-    const direct = BUILD_CACHE_GROUPS.flatMap((group) => scanDirectoryAlone(join(repoRoot, group)));
-    console.log('[C-05] the same two folders walked directly: ' + direct.length + ' hit(s)');
-    assert.equal(direct.length, cacheHits.length,
-        'the printed build-cache count has to be the folders\' own count; the bucket says '
-        + cacheHits.length + ', a direct walk says ' + direct.length + ':\n  '
-        + describeHits(direct).join('\n  '));
-
     // Independent cross-check: every other excluded folder this case content-reads is walked a second
     // time, directly, and the two counts have to agree. The printed bucket numbers are therefore the
     // folders' own numbers, not a tally that could quietly lose a hit.
@@ -500,14 +595,116 @@ test('T-01 DoD 2: the excluded build caches\' hits are counted and printed, and 
     // numbers add up would be a tautology: these totals are summed from the same buckets it compares.
     const excludedHits = [...result.excluded.values()].reduce((sum, bucket) => sum + bucket.hits.length, 0);
     console.log('[C-05] accounted for: product hits ' + result.product.hits.length + ' + excluded hits '
-        + excludedHits + ' (of which ' + cacheHits.length + ' are the two build caches); folders not '
-        + 'content-read: ' + [...result.excluded.values()]
+        + excludedHits + ' (of which ' + cacheHits.length + ' are the build caches that exist today: '
+        + (buckets.map((bucket) => bucket.group).join(', ') || 'none') + '); caches absent today: '
+        + (absent.join(', ') || 'none') + '; folders not content-read: ' + [...result.excluded.values()]
             .filter((bucket) => bucket.scanned === false)
             .map((bucket) => bucket.group + ' (' + bucket.files.length + ')').join(', '));
 });
 
 // ---------------------------------------------------------------------------
-// 5. The same predicate is red on the pre-change tree
+// 5. The counting is real: a cache that holds a hit is counted, a cache that is gone is no failure
+// ---------------------------------------------------------------------------
+//
+// Test 4 measures the tree as it is today, and today that tree's build produced no stale copy naming
+// either permission: `entry/build` exists with zero hits and `entry/.test` does not exist at all. A
+// zero-hit cache proves the walk went through it, but it cannot prove that a hit inside it WOULD be
+// counted - and printing zero for ever is exactly the silence CRD 0005 refused. So the counting is
+// proven on a copy this case writes itself, in one directory `mkdtempSync` made, deleted in `finally`:
+// nothing is written inside the repository.
+
+test('T-01 DoD 2: a build cache holding a hit is counted and printed, and one that is absent is no failure', () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'qa-t01-c05-cache-'));
+    try {
+        // The scratch root itself must not match the exclusion pattern, or every path under it would be
+        // filed away and the copy would "pass" without anything being counted.
+        assert.equal(isExcluded(scratch), false,
+            'the throwaway folder must not match the DoD\'s exclusion pattern, or the synthetic copy '
+            + 'would measure nothing: ' + windowsPath(scratch));
+
+        // The shape this case measures, with the two caches known: one clean product file, and in each
+        // cache one stale compiled copy that names the permission - the kind of file G46 describes, which
+        // an incremental build leaves behind after the source it came from is deleted.
+        const clean = join(scratch, 'entry', 'src', 'main', 'module.json5');
+        mkdirSync(dirname(clean), { recursive: true });
+        writeFileSync(clean,
+            '{ "requestPermissions": [ { "name": "ohos.permission.INTERNET" } ] }\n', 'utf8');
+
+        const staleInBuild = join(scratch, 'entry', 'build', 'default', 'intermediates', 'stale.ts');
+        mkdirSync(dirname(staleInBuild), { recursive: true });
+        writeFileSync(staleInBuild,
+            '// const permission = "ohos.permission.ACCESS_BIOMETRIC"; // stale compiled copy\n', 'utf8');
+
+        const staleInTest = join(scratch, 'entry', '.test', 'cache', 'stale.ts');
+        mkdirSync(dirname(staleInTest), { recursive: true });
+        writeFileSync(staleInTest,
+            '// reason: "$string:permission_access_biometric_reason" // stale compiled copy\n', 'utf8');
+
+        const withBoth = scanTree(scratch);
+        console.log('[C-05] synthetic copy, both caches present: ' + describeExcluded(withBoth).join(' | '));
+
+        assert.equal(withBoth.product.files, 1,
+            'the synthetic copy holds one clean product file, and the walk has to reach it, or this test '
+            + 'is measuring the caches against a tree whose product side it never looked at');
+        assert.deepEqual(describeHits(withBoth.product.hits), [],
+            'the clean product file names no permission, so no hit may be reported outside the caches - '
+            + 'the counting must not leak out of an excluded folder in either direction');
+
+        const expected = [
+            { group: 'entry/build', name: 'ACCESS_BIOMETRIC' },
+            { group: 'entry/.test', name: 'permission_access_biometric_reason' }
+        ];
+        for (const subject of expected) {
+            const bucket = withBoth.excluded.get(subject.group);
+            assert.ok(bucket !== undefined,
+                'the synthetic tree holds a stale copy naming ' + subject.name + ' inside '
+                + subject.group + ', yet the walk filed nothing under it. A cache that exists and is not '
+                + 'counted is the hole CRD 0005 was written to close: its hits would be neither printed '
+                + 'nor counted. The walk found: ' + describeExcluded(withBoth).join(' | '));
+            assert.equal(bucket.scanned, true,
+                subject.group + ' has to be content-read in the synthetic copy, not merely counted');
+            assert.ok(bucket.hits.length >= 1,
+                'the stale copy inside ' + subject.group + ' names ' + subject.name + ' and the reduction '
+                + 'over that folder saw ' + bucket.hits.length + ' hit(s)');
+            assert.ok(bucket.hits.some((hit) => hit.name === subject.name),
+                'the hit counted inside ' + subject.group + ' has to be ' + subject.name + ', not the '
+                + 'other name: ' + (describeHits(bucket.hits).join('; ') || '(none)'));
+            assert.equal(bucket.files.length, countCandidateFiles(join(scratch, subject.group)),
+                'the printed file count for ' + subject.group + ' has to be the folder\'s own count');
+            assert.equal(bucket.hits.length, scanDirectoryAlone(join(scratch, subject.group)).length,
+                'the printed hit count for ' + subject.group + ' has to be the folder\'s own count');
+        }
+        const bothHits = [...withBoth.excluded.values()].reduce((sum, bucket) => sum + bucket.hits.length, 0);
+        console.log('[C-05] synthetic copy, both caches present: ' + bothHits
+            + ' hit(s) inside the caches, printed above and counted, 0 outside them');
+
+        // The same copy with one cache deleted. This is the situation the real tree is in today for
+        // `entry/.test`, and it has to stay green: DoD 2 excludes that folder by name, a tree with no
+        // such cache has nothing there to exclude, and the remaining cache is still counted.
+        rmSync(join(scratch, 'entry', '.test'), { recursive: true, force: true });
+        const withoutTest = scanTree(scratch);
+        console.log('[C-05] synthetic copy, entry/.test removed: '
+            + describeExcluded(withoutTest).join(' | '));
+
+        assert.equal(withoutTest.excluded.get('entry/.test'), undefined,
+            'entry/.test is gone, so nothing can be filed under it - a bucket for a folder that does not '
+            + 'exist would mean the pattern is matching something that is not that folder');
+        const stillCounted = withoutTest.excluded.get('entry/build');
+        assert.ok(stillCounted !== undefined && stillCounted.hits.length >= 1,
+            'with entry/.test gone, the cache that is still on disk has to keep being counted: the '
+            + 'absence of one cache may not switch the counting off for the other. The walk found: '
+            + describeExcluded(withoutTest).join(' | '));
+        assert.deepEqual(describeHits(withoutTest.product.hits), [],
+            'removing a cache may not move its hits into the product tree');
+        console.log('[C-05] synthetic copy, entry/.test removed: green - the absent cache is reported '
+            + 'and the present one is still counted (' + stillCounted.hits.length + ' hit(s))');
+    } finally {
+        rmSync(scratch, { recursive: true, force: true });
+    }
+});
+
+// ---------------------------------------------------------------------------
+// 6. The same predicate is red on the pre-change tree
 // ---------------------------------------------------------------------------
 
 test('T-01 DoD 2: the same predicate reports both names on the pre-change tree (2ed2ef9)', () => {

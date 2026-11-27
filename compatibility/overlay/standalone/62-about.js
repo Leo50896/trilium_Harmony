@@ -266,7 +266,13 @@ export function renderAboutPage(doc, data = APP_META) {
 
     const header = element(doc, 'div', 'tn-about-header');
     header.appendChild(element(doc, 'div', 'tn-about-app-name', data.appNameZh));
-    header.appendChild(element(doc, 'div', 'tn-about-app-name-en', data.appNameEn));
+    // The second name line exists only when it IS a second name. CRD 0005 (user-decided) made one name
+    // for every system language, so `appNameEn` and `appNameZh` are the same string and this page prints
+    // it once; the two fields still come from two resource files, and a locale that ever names the app
+    // differently gets its own line back without this page changing.
+    if (data.appNameEn !== data.appNameZh) {
+        header.appendChild(element(doc, 'div', 'tn-about-app-name-en', data.appNameEn));
+    }
     root.appendChild(header);
 
     const rows = element(doc, 'div', 'tn-about-rows');

@@ -1,5 +1,6 @@
 // T-03 DoD 1,2,3 — the identity block is self-consistent: version `1.0.0` / code `1`, a `$string:app_name`
-// label this file follows into BOTH language bundles (`Trilium Notes` / `Trilium 笔记`), `["phone"]` and
+// label this file follows into BOTH language bundles, each of which must resolve to `Trilium 笔记` (CRD
+// 0005, 2026-11-27: the app shows that one Chinese name on every system language), `["phone"]` and
 // nothing else, and two descriptions that are non-empty, different from each other, and name neither a
 // probe nor M1.
 //
@@ -10,15 +11,21 @@
 //   - `versionName "1.0.0"` with `versionCode 1` is the first upload's pair (PRD §7). Either number alone
 //     is a digit nobody compares; the store compares the pair, and a `versionCode` that is the string
 //     `"1"` is a different value to the packer while looking identical in every editor;
-//   - `label "$string:app_name"` is NOT a name. It is a pointer AT a name, and the whole point of the
-//     pointer is that the launcher reads a different value per system language. So the reference is
-//     followed here, by this file's own reader, into both `base` and `zh_CN`. That is the observation a
-//     "the strings are there" check cannot make: `$string:app_name` in `app.json5` plus a resource
-//     named something else in the bundle is a label that resolves to nothing, the reference and the
-//     resource live in different files, and each file on its own looks perfectly fine. The reference's
-//     own name is read out of the manifest, never hard-coded here — the manifest is the thing saying
-//     which resource it wants, so the case has to follow what it says rather than check a name the case
-//     already knows;
+//   - `label "$string:app_name"` is NOT a name. It is a pointer AT a name, and the resource it points at
+//     lives in a different file: `$string:app_name` in `app.json5` plus a bundle that has no resource of
+//     that name is a label that resolves to nothing, and each of the two files on its own looks perfectly
+//     fine. So the reference is followed here, by this file's own reader, into every bundle under
+//     `AppScope/resources` that declares an `app_name` — today `base` and `zh_CN`. The reference's own
+//     name is read out of the manifest, never hard-coded: the manifest is the thing saying which resource
+//     it wants, so the case follows what it says rather than checking a name the case already knows;
+//   - **the value it must resolve to, and it is the one value this file writes down.** CRD 0005
+//     (2026-11-27) fixed the app's label as Chinese on every system language, so `base` — the fallback
+//     every untranslated language lands on — and `zh_CN` must hold the SAME text. The old assertion here
+//     was the opposite ("the two must not hold the same text"), and it had to go: it was true only while
+//     `base` was the English name. What it used to catch — a device falling back to another language's
+//     name — is now caught by holding both bundles to a value written down in this file, because a case
+//     that took `base` as its standard would call two bundles that both drifted back to `Trilium Notes` a
+//     pass. The constant is `APP_NAME`, and its comment carries the same reasoning at the place it lives;
 //   - `deviceTypes` is asserted as the whole array, not as "contains phone". A declared device type is a
 //     device the reviewer may hold the package to, and this project has never run on a tablet (PRD §7,
 //     the row's DoD item 3);
@@ -35,9 +42,9 @@
 //     that judges them). That split is not tidiness: T-03's own green moment is BEFORE T-02 runs, and a
 //     case that also judged the icons could not be green until T-02 had landed — the dated correction on
 //     the T-03 row says exactly this. No icon value is read below;
-//   - **that the device shows this name in the language the system is set to.** That is a device reading
-//     (the row's DoD items 4-5, recorded in `<job folder>/evidence/T-03-identity.md`). A Node case can
-//     prove the resources that make it possible; which one the launcher picked is qa/gaps.md G1;
+//   - **that the device really shows this name, in every system language.** That is a device reading (the
+//     row's DoD items 4-5, recorded in `<job folder>/evidence/T-03-identity.md`). A Node case can prove
+//     the resources that make it possible; which one the launcher picked is qa/gaps.md G1;
 //   - **anything about the build.** No build, no `hdc`, no install: this checkout has one build tree
 //     under one token, and qa/gaps.md G6 keeps builds out of the shared suite.
 //
@@ -51,7 +58,7 @@
 // the variable unset — which is how the shared runner runs it — the root is this checkout.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -188,11 +195,45 @@ function readJson5(path, what) {
 // Following a `$string:` reference into one language bundle
 // ---------------------------------------------------------------------------
 
-/** The language-qualified resource folders this case resolves against, by the directory HarmonyOS reads. */
+/**
+ * The language-qualified resource folders this case resolves against, by the directory HarmonyOS reads:
+ * `base` is the bundle every untranslated language falls back to, and `zh_CN` is the one language bundle
+ * this build ships.
+ */
 const QUALIFIERS = ['base', 'zh_CN'];
+
+/**
+ * The one name the app answers to, on every system language (CRD 0005, 2026-11-27).
+ *
+ * This is the value the file writes down instead of reading, and the only one. It has to be written
+ * somewhere: a case whose expected name comes out of `base` can only ever compare two bundles to each
+ * other, and "both read `Trilium Notes`" then passes — which is the exact regression this constant exists
+ * to catch. The standard belongs in the case, the bundles are held to it, and the store page's separate
+ * per-language name fields are not this label (the label is what the launcher and application info show).
+ */
+const APP_NAME = 'Trilium 笔记';
 
 function stringBundlePath(qualifier) {
     return join(repoRoot, 'AppScope', 'resources', qualifier, 'element', 'string.json');
+}
+
+/**
+ * Every qualifier folder under `AppScope/resources` that ships an `element/string.json`, sorted — today
+ * `base` and `zh_CN`.
+ *
+ * Listed by reading the directory, not by repeating the two names above: a qualifier folder is consulted
+ * before `base` for the language it names, so a bundle nobody enumerated is one system language where the
+ * launcher can read a different name, and no case that only ever looks at `base` and `zh_CN` would see it.
+ * A folder with no `element/string.json` (a colour-mode qualifier, say) holds no name and is skipped.
+ */
+function languageBundles() {
+    const root = join(repoRoot, 'AppScope', 'resources');
+    if (!existsSync(root)) return [];
+    return readdirSync(root, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .filter((qualifier) => existsSync(stringBundlePath(qualifier)))
+        .sort();
 }
 
 /**
@@ -294,10 +335,10 @@ test('T-03 DoD 1: app.json5 pins versionCode 1, versionName "1.0.0", and a $stri
 });
 
 // ---------------------------------------------------------------------------
-// 2. DoD item 2: the pointer really resolves, in both languages
+// 2. DoD item 2: the pointer really resolves — one name, in every language bundle
 // ---------------------------------------------------------------------------
 
-test('T-03 DoD 2: the label resolves to "Trilium Notes" in base and "Trilium 笔记" in zh_CN', () => {
+test('T-03 DoD 2: the label resolves to "Trilium 笔记" in base and in zh_CN — one name, every system language', () => {
     // The name being followed is the one the manifest asks for, read here rather than written here.
     const reference = readApp('DoD item 2').label;
 
@@ -306,21 +347,38 @@ test('T-03 DoD 2: the label resolves to "Trilium Notes" in base and "Trilium 笔
         resolved[qualifier] = resolveStringReference(reference, qualifier);
     }
 
-    assert.equal(resolved.base, 'Trilium Notes',
-        'base is the bundle every unqualified language falls back to, so it carries the English name '
-        + '"Trilium Notes". $string:' + String(reference).replace(/^\$string:/, '') + ' resolves to '
+    const resourceName = String(reference).replace(/^\$string:/, '');
+
+    assert.equal(resolved.base, APP_NAME,
+        'base is the bundle every language without an entry of its own falls back to, and this app keeps '
+        + 'one Chinese name on every system language (CRD 0005, 2026-11-27), so base carries '
+        + JSON.stringify(APP_NAME) + ' too. A "Trilium Notes" here is the name drifting back to English '
+        + 'for every language this build does not translate. $string:' + resourceName + ' resolves to '
         + JSON.stringify(resolved.base));
 
-    assert.equal(resolved.zh_CN, 'Trilium 笔记',
+    assert.equal(resolved.zh_CN, APP_NAME,
         'zh_CN is the name a Chinese device shows in the launcher and in application info, and the name '
-        + 'the copyright certificate is filed under: "Trilium 笔记". $string:'
-        + String(reference).replace(/^\$string:/, '') + ' resolves to ' + JSON.stringify(resolved.zh_CN));
+        + 'the copyright certificate is filed under: ' + JSON.stringify(APP_NAME) + '. $string:'
+        + resourceName + ' resolves to ' + JSON.stringify(resolved.zh_CN));
 
-    // Two bundles, two values. A zh_CN entry that repeats the English name is not a translation, it is a
-    // copy, and a copy is what makes a device show English text on a Chinese home screen.
-    assert.notEqual(resolved.zh_CN, resolved.base,
-        'zh_CN and base must not hold the same text: an override that repeats the fallback is a '
-        + 'translation that never happened, both read ' + JSON.stringify(resolved.base));
+    // The assertion that used to sit here was the reverse — "zh_CN and base must not hold the same text" —
+    // and CRD 0005 (2026-11-27) is what retired it: the user decided the app shows one Chinese name
+    // everywhere, so the two bundles now have to agree. What that assertion caught (a device showing
+    // another language's name) is caught instead by holding every bundle to `APP_NAME`, and the sweep
+    // below is the same claim for a qualifier folder that does not exist yet.
+    const drifted = [];
+    for (const qualifier of languageBundles()) {
+        const bundle = readStringBundle(qualifier);
+        if (!bundle.has(resourceName)) continue;
+        const value = bundle.get(resourceName);
+        if (value !== APP_NAME) drifted.push(qualifier + ' = ' + JSON.stringify(value));
+    }
+    assert.deepEqual(drifted, [],
+        'every bundle under AppScope/resources that overrides $string:' + resourceName + ' must give it '
+        + JSON.stringify(APP_NAME) + ', and these do not: ' + JSON.stringify(drifted) + '. A qualifier '
+        + 'folder is consulted before base for the language it names, so one bundle holding another name '
+        + 'is one system language where the launcher shows that other name — and a case that reads only '
+        + 'base and zh_CN would never see it');
 });
 
 // ---------------------------------------------------------------------------

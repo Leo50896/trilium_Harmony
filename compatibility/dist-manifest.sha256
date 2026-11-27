@@ -12,7 +12,7 @@ upstream-input apps/standalone/src/index.html 67ce663e9f7aaf37d39c1691a094e26e65
 upstream-input apps/standalone/src/main.ts 380bcd8bf12e4bf652e7257dbddf8c47d835daf146828da26a3839e6fdc3a02f
 built-with node 24.14.1 pnpm 12.18.0
 packed-files 2562
-packed-bytes 111041245
+packed-bytes 111041902
 target entry/src/main/resources/rawfile/standalone/
 
 3d9eff5e25771d9f55513248893507980f372044a77ade6d4a2615200ffba634  _headers
@@ -653,10 +653,10 @@ f621255203ed7a7f0165fb4c6c10c873a41277428724a59f8d1ea9a82f3a9caf  overlay/46-pic
 b622481b7697ca83795564db6afa06c16815bf7ec7a9648922d402f8c35f8aeb  overlay/52-mobile-setup.css
 d2e292a516679f8b5dbd2421d9e1b88a162ee286a7b5905fbf8b40445ac7557b  overlay/55-mobile-sync.css
 84706a84fa1658ad59a22a79d34e831670e3468c9bc548191581da78c0bb1da9  overlay/57-mobile-tree.css
-c9544f991b879f55a33359b90e51750d32dd5fd22c5b8f3bbd625df66eff7d3d  overlay/60-about-meta.js
+3ddf49d5ab4f7a8d668c64031ee4113ca0b1a7c3e017d66a4d44009f9a8a6bb2  overlay/60-about-meta.js
 954dea7a6a3102bb503864cfa5e6f7cb422f5e15bd765e03a3b589ce48472961  overlay/60-about-privacy.js
 3c0179c70b94fc06cf445ece793edf96db96d2762b2d76ebf2dceb08efc45f99  overlay/61-about.css
-16c4b36593c2258292a3fb79831ed6c1f326e7b5b9298f88294526ae4986a6bf  overlay/62-about.js
+d0747b0001ed8c16f28d7f2f4c88456e8ca5cde06c00db1f23b7d13649b65686  overlay/62-about.js
 080e493ff8313ceb4c039d79a928cd3e73a2b6731eff5fc62c1ee049819f4003  overlay/72-sync-destination.js
 9ad17eeffaf88b897e820ff3baf522375d7219d26f2a8a7adf53b2acc636403e  overlay/85-download-status.js
 859b4fa8867c74c0a645967b0850675e6caab23a55d556c4f3b7a984408ecf00  overlay/95-page-phases.js

@@ -181,15 +181,17 @@ test('the page text carries the app name, the version 1.0.0 and the SPDX literal
     const text = root.textContent;
 
     const names = manifestNames();
-    assert.notEqual(names.zh, names.en,
-        'the two `string.json` files name the app the same, so "the page carries both names" would be ' +
-        'one requirement written twice');
-    assert.ok(text.includes(names.zh),
-        'the page must carry the app\'s Chinese name "' + names.zh + '" — that is the name on the phone, ' +
-        'and it comes from `AppScope/resources/zh_CN/element/string.json`, not from the page\'s own data');
-    assert.ok(text.includes(names.en),
-        'the page must carry the app\'s English name "' + names.en + '" — that is what the store listing ' +
-        'shows, and it comes from `AppScope/resources/base/element/string.json`');
+    // CRD 0005 (user-decided) made one name for every system language, so these two resource files may
+    // now declare the same string. That takes nothing away from what this case asks of the PAGE: the
+    // requirement is "the page carries the name the manifests declare", read out of the manifests and
+    // never out of the page's own data. What is gone is the old precondition that the two differ - a
+    // fact about the manifests, not a requirement on the page.
+    for (const [which, name] of [['zh_CN', names.zh], ['base', names.en]]) {
+        assert.ok(text.includes(name),
+            'the page must carry the app\'s name "' + name + '" from ' +
+            '`AppScope/resources/' + which + '/element/string.json` — that is the name on the phone and ' +
+            'on the store listing, and it comes from the manifest, not from the page\'s own data');
+    }
 
     // DoD 1 pins the version as the literal string, and the identity row is where a reader reads it.
     assert.equal(rowValue(root, '版本'), '1.0.0',

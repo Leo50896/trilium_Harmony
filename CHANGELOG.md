@@ -8,15 +8,15 @@ A phone never installs that file; it installs the HAP built beside it.
 
 The first release prepared for AppGallery.
 
-- The app is called **Trilium Notes** on an English phone and **Trilium 笔记** on
-  a Chinese one, and it reports version `1.0.0`. It declares phones only: no
+- The app is called **Trilium 笔记** in every system language — one name, not a
+  per-language pair — and it reports version `1.0.0`. It declares phones only: no
   tablet or 2-in-1 target.
-- New: an **About** page, opened from the app's own global menu ("About Trilium
-  Notes"). It shows the name, the version, the licence (`AGPL-3.0`), the address
-  where the corresponding source of this build is obtained, the complete list of
-  the open-source packages the bundled pages carry with each one's licence, and
-  the full privacy policy. It reads with no network connection; the system back
-  key closes it and you are back on the note you had open, unchanged.
+- New: an **About** page, reached from the global menu — the row upstream labels
+  "About Trilium Notes". It shows the name, the version, the licence (`AGPL-3.0`),
+  the address where the corresponding source of this build is obtained, the
+  complete list of the open-source packages the bundled pages carry with each one's
+  licence, and the full privacy policy. It reads with no network connection; the
+  system back key closes it and you are back on the note you had open, unchanged.
 - The icon is the Trilium clover: a layered icon with the clover on a white
   background, and a launch window that is the clover alone on the theme's own
   background - so a launch in dark mode no longer flashes a white square.

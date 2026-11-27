@@ -1,6 +1,6 @@
 # Trilium Harmony
 
-**Trilium 笔记**（英文系统上叫 `Trilium Notes`）是一个鸿蒙应用：在 ArkWeb 里跑 [Trilium](https://github.com/zadam/trilium) 0.107.0 的 standalone 网页构建，并把手机端的体验改成适合触摸的。上游源码树在 `Trilium-0.107.0/`，**从不编辑**：所有改动都在 `compatibility/`，构建时在内存里应用。
+**Trilium 笔记** 是一个鸿蒙应用：在 ArkWeb 里跑 [Trilium](https://github.com/zadam/trilium) 0.107.0 的 standalone 网页构建，并把手机端的体验改成适合触摸的。**所有系统语言下都是这一个名字**——不是两种语言两个名字。文中单独出现的「Trilium」指的是上游那个项目，不是本应用。上游源码树在 `Trilium-0.107.0/`，**从不编辑**：所有改动都在 `compatibility/`，构建时在内存里应用。
 
 ## 手机上改了什么
 

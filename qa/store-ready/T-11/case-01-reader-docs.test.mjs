@@ -61,6 +61,13 @@ const ARTIFACT = 'build/outputs/default/Trilium_Harmony_web-default-signed.app';
 const SIGNED_HAP = 'entry/build/default/outputs/default/entry-default-signed.hap';
 /** `hdc install` on a `.app`: the refusal this repository measured on a phone (HLD X1). */
 const SIDELOAD_REFUSAL = 'code:9568320';
+/**
+ * The app's name - one name, in every system language (CRD 0005, user-decided). It is a literal here
+ * rather than read out of `string.json` because it is a decision, not a derivation: the whole point of
+ * the CRD is that the two catalogues no longer differ, and a case that read one of them would go green
+ * on a tree where the other still said something else.
+ */
+const APP_NAME = 'Trilium 笔记';
 
 // ---------------------------------------------------------------------------
 // Reading a markdown file the way a reader meets it
@@ -378,13 +385,18 @@ test('README.md is English and README-zh.md is Chinese', () => {
     const en = repoText(README_EN);
     const zh = repoText(README_ZH);
 
-    // English file, with one exception that is a value rather than prose: the app's own Chinese name,
-    // which the opening line has to give a reader who meets this app under one of two names.
-    const withoutNames = en.split(APP_META.appNameZh).join('');
+    // English file, with one exception that is a value rather than prose: the app's name. CRD 0005
+    // settled one name for every system language, `Trilium 笔记`, so an English file has to carry those
+    // Han characters to say what the app is called at all.
+    const withoutNames = en.split(APP_NAME).join('').split(APP_META.appNameZh).join('');
     assert.equal(hasHan(withoutNames), false,
         README_EN + ' is the English file and has to stay English (PRD §6) outside the app\'s own '
-        + 'Chinese name; the first Han characters are in: "'
+        + 'name (' + JSON.stringify(APP_NAME) + '); the first Han characters are in: "'
         + (withoutNames.match(/.{0,40}[\u4E00-\u9FFF].{0,40}/u) ?? [''])[0] + '"');
+    assert.ok(en.includes(APP_NAME),
+        README_EN + ' never names the app: CRD 0005 gives it one name in every system language, '
+        + JSON.stringify(APP_NAME) + ', and a README that does not print it leaves a reader with no '
+        + 'way to recognise the app they installed');
     assert.ok(hasHan(zh),
         README_ZH + ' carries no Han character at all - a Chinese README that is not in Chinese is a '
         + 'copy of the English one under another name');
@@ -445,12 +457,17 @@ test('CHANGELOG.md opens with the `1.0.0` section and its header no longer says 
     assert.ok(oneZero.body.includes('.app'),
         'the `1.0.0` section never mentions the `.app`; the package is the release');
 
-    // English file, with one exception that is a value rather than prose: the app's own Chinese name,
-    // which is a user-visible change and has to be quotable here (PRD M2 DoD 1, `zh_CN` → `app_name`).
-    const prose = text.split(APP_META.appNameZh).join('');
+    // English file, with one exception that is a value rather than prose: the app's name, which is
+    // `Trilium 笔记` in every system language (CRD 0005) and therefore has to be quotable here.
+    const prose = text.split(APP_NAME).join('').split(APP_META.appNameZh).join('');
     assert.equal(hasHan(prose), false,
         CHANGELOG + ' is an English file (PRD §6) and carries Han characters outside the app\'s own '
-        + 'Chinese name: "' + (prose.match(/.{0,40}[\u4E00-\u9FFF].{0,40}/u) ?? [''])[0] + '"');
+        + 'name (' + JSON.stringify(APP_NAME) + '): "'
+        + (prose.match(/.{0,40}[\u4E00-\u9FFF].{0,40}/u) ?? [''])[0] + '"');
+    assert.ok(oneZero.body.includes(APP_NAME),
+        'the `1.0.0` section never names the app (' + JSON.stringify(APP_NAME) + '): CRD 0005 settled '
+        + 'one name for every system language, and a changelog that does not print it leaves the reader '
+        + 'guessing which app the release is');
 });
 
 // ---------------------------------------------------------------------------
@@ -519,7 +536,11 @@ test('`docs/store/source-offer.md` says how to obtain the modified source, in wh
 
     assert.ok(offer.includes('AGPL-3.0'),
         SOURCE_OFFER + ' never states the licence the offer is made under (`AGPL-3.0`)');
-    assert.ok(offer.includes(APP_META.appNameEn) || offer.includes(APP_META.appNameZh),
-        SOURCE_OFFER + ' never names the app the offer is about (neither "'
-        + APP_META.appNameEn + '" nor "' + APP_META.appNameZh + '")');
+    // One name, every system language (CRD 0005). The offer used to give a per-language pair; a reader
+    // of the offer has to be told which app the source belongs to, and there is exactly one answer.
+    assert.ok(offer.includes(APP_NAME),
+        SOURCE_OFFER + ' never names the app the offer is about (' + JSON.stringify(APP_NAME) + ')');
+    assert.equal(/Trilium Notes/u.test(offer), false,
+        SOURCE_OFFER + ' still names the app "Trilium Notes": CRD 0005 retired that English display '
+        + 'name, so the offer would be offering the source of an app that no longer exists by that name');
 });

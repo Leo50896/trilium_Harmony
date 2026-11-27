@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| 应用名 | `Trilium 笔记` / `Trilium Notes` |
+| 应用名 | `Trilium 笔记` |
 | 版本 | `1.0.0` |
 | 包名 | `com.leo50896.triliumnotes` |
 | 许可 | `AGPL-3.0` |

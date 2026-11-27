@@ -9,6 +9,12 @@
 // CHANGELOG's first section). A store listing that still advertises a fingerprint lock is a false
 // statement to a reviewer, so the absence of that claim is asserted, not assumed.
 //
+// CRD 0005 (user-decided, 2026-11-27) added two things this case now guards: the app is a PAID download
+// on AppGallery China (no free version, no trial, no in-app purchase, no subscription; the price is set
+// in AGC, so the copy states the model and never an amount), and the app is named 「Trilium 笔记」on every
+// system language - which is why `base` and `zh_CN` carry the same name and both name fields of the
+// listing say it.
+//
 // What each group of assertions is for, and where its numbers come from:
 //
 //   - the identity values are NOT restated here: the names are read from the two `string.json` files
@@ -20,6 +26,10 @@
 //     separately, because PRD R1's countermeasure against "it is just a website in a shell" is a
 //     description that lists native work. The check is per word, in the 完整介绍 section only: a word
 //     that appears in the privacy paragraph instead is not a capability claim;
+//   - the paid model: the copy has to say "paid download, first pay then install" and name each thing
+//     that is NOT on offer, with the denial attached to the word itself - a sentence that carries one
+//     `没有` and three offers next to it reads as an offer list. The price is checked in the opposite
+//     direction: named as AGC's, and no amount anywhere in the file;
 //   - the privacy-label answer must say 不涉及个人信息收集 and give the reason PRD R5 gives (no account,
 //     no analytics/telemetry, INTERNET only for the device's own loopback address and the server the
 //     user fills in). It is also checked against the published policy page, so the label and the page
@@ -30,9 +40,9 @@
 //
 // What this case deliberately does NOT prove: that the copy reads well, that the category exists in
 // AGC's own category tree (the operator picks from the list on that page - the row asks for a field,
-// not for a particular taxonomy), or that a reviewer accepts the app under review rule 3.5. Those are
-// human readings; PRD R1 calls the last one the job's biggest uncertainty and this case does not soften
-// it.
+// not for a particular taxonomy), that the merchant agreement behind a paid app is signed, or that a
+// reviewer accepts the app under review rule 3.5. Those are human readings; PRD R1 calls the last one
+// the job's biggest uncertainty and this case does not soften it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -263,20 +273,31 @@ test('T-08 DoD 1: all five fields are present, plus the privacy-label answer', (
 });
 
 // ---------------------------------------------------------------------------
-// 3. identity: two names and one version, read from the manifests rather than restated
+// 3. identity: one name in two language fields, and one version, read from the manifests
 // ---------------------------------------------------------------------------
 
-test('T-08 DoD 3: the two names are the values in string.json, character for character', () => {
+test('T-08 DoD 3: both name fields are the values in string.json, character for character', () => {
     const expectedZh = stringResource(zhStringsPath, 'AppScope/resources/zh_CN/element/string.json');
     const expectedEn = stringResource(baseStringsPath, 'AppScope/resources/base/element/string.json');
 
     // The values are asserted against the launcher's own resources, and then named once so that a
-    // manifest drifting away from PRD §7 is reported here as well as in T-03's case.
+    // manifest drifting away from the decided name is reported here as well as in T-03's case.
+    //
+    // CRD 0005 (2026-11-27) is why BOTH files carry the Chinese name: the user decided the app shows
+    // 「Trilium 笔记」on every system language, so `base` (the fallback an English device reads) is
+    // Chinese too. The listing still has a Chinese and an English field - AGC fills a name per
+    // language - and both fields carry that one name, because that is what the app really displays.
     assert.equal(expectedZh, 'Trilium 笔记',
         'zh_CN app_name is ' + JSON.stringify(expectedZh) + ' instead of "Trilium 笔记"; the listing '
-        + 'copies this value, so fix the resource first (PRD §7)');
-    assert.equal(expectedEn, 'Trilium Notes',
-        'base app_name is ' + JSON.stringify(expectedEn) + ' instead of "Trilium Notes" (PRD §7)');
+        + 'copies this value, so fix the resource first (PRD §7, CRD 0005)');
+    assert.equal(expectedEn, 'Trilium 笔记',
+        'base app_name is ' + JSON.stringify(expectedEn) + ' instead of "Trilium 笔记". CRD 0005 changed '
+        + 'the English fallback name to the Chinese one: an English device shows 「Trilium 笔记」too, and '
+        + 'a listing whose English field still said otherwise would name a thing the app never shows');
+    assert.equal(expectedEn, expectedZh,
+        'base and zh_CN app_name disagree: ' + JSON.stringify(expectedEn) + ' vs '
+        + JSON.stringify(expectedZh) + '. Two values are two names on two devices, which is exactly what '
+        + 'CRD 0005 removed');
 
     const listedZh = labelledValue('应用名称', '中文');
     const listedEn = labelledValue('应用名称', '英文');
@@ -286,7 +307,11 @@ test('T-08 DoD 3: the two names are the values in string.json, character for cha
         + 'launcher icon have to be one value - the copyright certificate is filed under it');
     assert.equal(listedEn, expectedEn,
         'the listing\'s English name is ' + JSON.stringify(listedEn) + ' but base/element/string.json '
-        + 'says ' + JSON.stringify(expectedEn));
+        + 'says ' + JSON.stringify(expectedEn) + ' (CRD 0005: the English fallback is the Chinese name)');
+    assert.equal(listedEn, listedZh,
+        'the two name fields in the listing disagree (' + JSON.stringify(listedEn) + ' vs '
+        + JSON.stringify(listedZh) + '). AGC asks for a name per language, but this app displays one name '
+        + 'in every language (CRD 0005), so both fields say the same thing');
 });
 
 test('T-08 DoD 3: the version is app.json5\'s versionName, character for character', () => {
@@ -451,7 +476,118 @@ test('T-08 DoD 1: the keyword field holds separate keywords, and the category na
 });
 
 // ---------------------------------------------------------------------------
-// 7. the privacy-label answer
+// 7. the paid model (CRD 0005, user-decided 2026-11-27)
+//
+// The app is a PAID download in AppGallery China: pay on the store page, then install. No free
+// version, no trial, no in-app purchase, no subscription - and the price is set in AGC, so the copy
+// must not carry an amount of its own. The risk this group guards is quiet: a sentence that merely
+// *mentions* one of those words without negating it reads as an offer ("free version available"),
+// and a price written into the listing is a second price that drifts from the one in AGC.
+// ---------------------------------------------------------------------------
+
+/** Words that name something free. Every sentence carrying one of them has to deny THAT word. */
+const PAID_WORDS = ['免费', '试用', '订阅', '应用内购买', '内购'];
+
+/** One page of text as sentences, so a word can be judged by the sentence it sits in. */
+function sentences(text) {
+    return text
+        .split(/[。！？\n]+/)
+        .map((sentence) => sentence.trim())
+        .filter((sentence) => sentence !== '');
+}
+
+/**
+ * Whether ONE sentence denies ONE of those words - by the word's own grammar, not by containing a
+ * negation somewhere.
+ *
+ * The distinction is the whole point of this group, and it took a mutation to find it: a check that
+ * only asked "does the sentence contain 没有" accepted "另有免费版、没有试用期、没有应用内购买、没有订阅"
+ * - one negation in a list of four excuses an offer sitting right next to it. So the negation has to
+ * be attached to the word: `没有免费版`, `不含内购`, `订阅均无`, and nothing looser.
+ */
+function denies(sentence, word) {
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const before = new RegExp('(没有|无|不含|不提供|不支持|不设|并非|均无)[^，。；、]{0,4}' + escaped);
+    const after = new RegExp(escaped + '(下载|安装|获取|使用|版|期)?[^，。；、]{0,2}(均无|也没有|都没有|不存在|不提供|不支持)');
+    return before.test(sentence) || after.test(sentence);
+}
+
+test('T-08 DoD (CRD 0005): the copy says the app is a paid download, with nothing free on offer', () => {
+    const text = sectionItems('收费模式').join('\n');
+
+    assert.match(text, /付费/,
+        'the 收费模式 section never says the app is paid. CRD 0005 (user-decided) makes this a paid '
+        + 'download, and the row\'s DoD now requires the copy to say so; a listing that stays silent '
+        + 'about it is read as free by anyone who does not look at the price field');
+
+    assert.match(text, /先付费|付费才能|付费后/,
+        'the section does not say WHEN the payment happens. The model is "pay first, then download and '
+        + 'install" - not a purchase inside the app - and that ordering is the whole of what the user '
+        + 'decided');
+
+    for (const word of PAID_WORDS) {
+        assert.ok(text.includes(word),
+            'the 收费模式 section does not mention ' + JSON.stringify(word) + '. CRD 0005 names four '
+            + 'things that are NOT on offer (no free version, no trial, no in-app purchase, no '
+            + 'subscription), and each of them has to be said out loud: a reader who is told nothing '
+            + 'about trials assumes there is one');
+    }
+
+    // Every sentence that names one of them has to deny THAT word; "mentions" is not "denies".
+    for (const word of PAID_WORDS) {
+        const carrying = sentences(text).filter((sentence) => sentence.includes(word));
+        assert.equal(carrying.length > 0, true,
+            'no sentence of the 收费模式 section carries ' + JSON.stringify(word));
+        const offering = carrying.filter((sentence) => !denies(sentence, word));
+        assert.deepEqual(offering, [],
+            'these sentences mention ' + JSON.stringify(word) + ' without denying it, so the copy reads '
+            + 'as an offer: ' + JSON.stringify(offering));
+    }
+});
+
+test('T-08 DoD (CRD 0005): the price belongs to AGC, and the copy carries no amount', () => {
+    const text = sectionItems('收费模式').join('\n');
+
+    assert.match(text, /AGC/,
+        'the 收费模式 section does not say where the price is set. CRD 0005: the price is set in AGC, not '
+        + 'in the copy - so the copy has to point at the place that holds it');
+    assert.match(text, /价(格|定)/,
+        'the section never uses the word for price, so "who sets it" has nothing to attach to');
+
+    // A number with a currency is a second price, and a second price is the one that drifts. Checked on
+    // the section and on the whole file, because the copy-paste fields must stay amount-free too.
+    const AMOUNT = /[¥￥]|\d+\s*元|人民币|\bCNY\b|\bRMB\b/i;
+    assert.doesNotMatch(text, AMOUNT,
+        'the 收费模式 section writes an amount (' + JSON.stringify(AMOUNT.exec(text)?.[0]) + '). The price '
+        + 'lives in AGC; a number here is a second source that nobody updates when the price changes');
+    assert.doesNotMatch(parseListing().text, AMOUNT,
+        'the listing writes an amount somewhere. The user decided the price is set in AGC and is shown on '
+        + 'the store page; the copy states the model, never the number');
+});
+
+test('T-08 DoD (CRD 0005): nothing in the listing offers the app for free', () => {
+    const { text } = parseListing();
+
+    // The whole file, not only the paid section: the one-line summary and the full description are
+    // pasted into the store, and "free" in either of them is the same false claim.
+    for (const word of PAID_WORDS) {
+        const offering = sentences(text)
+            .filter((sentence) => sentence.includes(word))
+            .filter((sentence) => !denies(sentence, word));
+        assert.deepEqual(offering, [],
+            'the listing mentions ' + JSON.stringify(word) + ' without denying it in these sentences: '
+            + JSON.stringify(offering) + '. CRD 0005: paid download, no free version, no trial, no '
+            + 'in-app purchase, no subscription');
+    }
+
+    assert.doesNotMatch(text, /免费(下载|安装|获取|使用)|永久免费|限时免费|免费试用|0\s*元/,
+        'the listing offers a free download/trial/price of zero. The user decided a paid download on '
+        + 'AppGallery China (CRD 0005); a "free" phrase anywhere in this file is a promise the store '
+        + 'page cannot keep');
+});
+
+// ---------------------------------------------------------------------------
+// 8. the privacy-label answer
 // ---------------------------------------------------------------------------
 
 test('T-08 DoD: the privacy-label answer says no personal information is collected, and why', () => {
@@ -493,7 +629,7 @@ test('T-08 DoD: the privacy-label answer says no personal information is collect
 });
 
 // ---------------------------------------------------------------------------
-// 8. no placeholder survives into a submission
+// 9. no placeholder survives into a submission
 // ---------------------------------------------------------------------------
 
 test('T-08 DoD: the listing carries no placeholder text', () => {

@@ -1,10 +1,12 @@
 # Trilium Harmony
 
-**Trilium Notes** (`Trilium 笔记` on a Chinese phone) is a HarmonyOS app that runs
-the [Trilium](https://github.com/zadam/trilium) 0.107.0 standalone web build inside
-an ArkWeb view and adapts the phone experience for touch. The upstream tree lives
-in `Trilium-0.107.0/` and is **never edited**: every change lives in
-`compatibility/` and is applied in memory at build time.
+**Trilium 笔记** is a HarmonyOS app that runs the
+[Trilium](https://github.com/zadam/trilium) 0.107.0 standalone web build inside an
+ArkWeb view and adapts the phone experience for touch. That is the app's name in
+**every** system language — one name, not a per-language pair. Where this file
+names `Trilium` on its own it means upstream's project, never this app. The
+upstream tree lives in `Trilium-0.107.0/` and is **never edited**: every change
+lives in `compatibility/` and is applied in memory at build time.
 
 ## What it changes on the phone
 

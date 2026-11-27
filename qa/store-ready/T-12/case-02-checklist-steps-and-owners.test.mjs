@@ -1,8 +1,10 @@
-// T-12 DoD 1,2,3 — the eleven steps, who does each one, and the four blockers: the two that have moved
-// (this build's source address, and the published policy), ticked and naming their addresses; and the two
-// nobody here can clear.
+// T-12 DoD 1,2,3 — the twelve steps, who does each one, and the five blockers: the two that have moved
+// (this build's source address, and the published policy), ticked and naming their addresses; and the
+// three nobody here can clear.
 //
-// Traceability. The task row's DoD section, three items, quoted:
+// Traceability. The task row's DoD section, three items, quoted — the original words, and then the dated
+// change line CRD 0005 appended to that row (the row itself says "DoD 1/3 按此读；原文保留", so both are
+// quoted here and the assertions below follow the amended reading):
 //
 //   DoD 1 - "11 步齐，每步三栏「谁做（你/我）/ 在哪做 / 要准备什么」：① 名称可用性 → ② 建应用 →
 //   ③ 证书与 Profile → ④ 出包 → ⑤ 上传 `.app` → ⑥ 合法性检测 → ⑦ 上架自检 → ⑧ 隐私声明与隐私标签 →
@@ -11,30 +13,32 @@
 //   发布到一个公开地址」，若表单要文本就**从这份 HTML 复制**".
 //   DoD 3 - "阻塞项四项：AGPL 地址已填（且不是上游地址）、名称可用性已查、发布证书已就位、
 //   隐私政策已发布到公开地址".
+//   变更 - "**2026-11-27 变更（CRD 0005）**：清单为**十二步**（原十一步 + ⑫ 付费设置），阻塞项为
+//   **五条**（原四条 + 商户服务已开通、数字商品协议已签）。DoD 1/3 按此读；原文保留。"
 //
 // What this case judges, and what it leaves to the sibling `case-01`.
 //
 // `case-01` judges the four values (Chinese and English name, version, bundle name, AGPL address) have
 // one definition each across all the material this job wrote. This case judges the *structure* of the
-// one document an operator acts on: are the steps the eleven the row pins, in that order; does each
-// step say who does it, where, and what to bring; do the four blockers name a concrete artefact; and -
+// one document an operator acts on: are the steps the twelve the row pins, in that order; does each
+// step say who does it, where, and what to bring; do the five blockers name a concrete artefact; and -
 // the half no other case asks - is every AGC-side click attributed to 你 and never to 我?
 //
 // The ownership question is why this file exists. 我 in this checklist means the repository side (the
 // document says so itself, and the assertion below checks that it does). The repository side has no
 // AGC account, no developer identity and no certificate. A step whose 谁做 says 我 while its 在哪做
 // says "AGC → …" is a lie with a real cost: the reader skips it, because the document said somebody
-// else does it, and the upload never happens. So for the seven steps that are a click inside somebody's
+// else does it, and the upload never happens. So for the eight steps that are a click inside somebody's
 // AGC or filing account - create the app, upload the .app, the legality check, the store self-check,
-// the APP filing, the e-copyright certificate, submit for review - 谁做 must be 你, and must not
-// include 我.
+// the APP filing, the e-copyright certificate, submit for review, and the paid-download settings added
+// by CRD 0005 - 谁做 must be 你, and must not include 我.
 //
 // One deliberate limit, written down so a later reader does not "strengthen" this into a false red:
-// step ⑧ is NOT in that seven. Filling in AGC's privacy statement is 你's click, but publishing
+// step ⑧ is NOT in that eight. Filling in AGC's privacy statement is 你's click, but publishing
 // `docs/store/privacy-policy.html` at a public address is the repository side's half of the same step,
 // and the document owns it as "你 + 我" for exactly that reason. A rule of the shape "any step whose
-// 在哪做 mentions AGC may not say 我" would red a correct document; the seven are the rule, and the
-// reason they are those seven is that the whole step is one click inside an account.
+// 在哪做 mentions AGC may not say 我" would red a correct document; the eight are the rule, and the
+// reason they are those eight is that the whole step is one click inside an account.
 //
 // Three values are read from the files that define them rather than copied into an assertion: the bundle
 // name from `AppScope/app.json5`, the software name from
@@ -51,7 +55,7 @@
 // the whole of what makes blocking item 4 tickable. The sibling `case-01` writes the same address down
 // for the same reason; when the page moves, both constants and the checklist item move in one commit.
 //
-// The four blocking items are judged in the state they are in today, and two of them have moved:
+// The five blocking items are judged in the state they are in today, and two of them have moved:
 //
 //   1. "AGPL 地址已填" - the user decided this build's public source address (2026-11-27, this build's own
 //      repository), so the box is closed and the item has to name `APP_META.agplSourceUrl`.
@@ -59,9 +63,10 @@
 //      `PRIVACY_PUBLISHED_URL` below (verified 200 on 2026-11-27), so that box is closed and the item has
 //      to name that address.
 //
-// The other two still cannot be cleared from inside this repository - whether `Trilium 笔记` is free is
-// AGC's answer, and the release certificate is issued by AGC to the account holder. A ticked box on
-// either tells the operator the material is ready when it is not.
+// The other three still cannot be cleared from inside this repository - whether `Trilium 笔记` is free is
+// AGC's answer, the release certificate is issued by AGC to the account holder, and whether the merchant
+// service is open and 《华为数字商品及联运服务协议》 is signed is AGC's record of that account holder's
+// contract. A ticked box on any of the three tells the operator the material is ready when it is not.
 //
 // The red runs this case can be shown with, and was (see the QA report), all of them in a throwaway copy
 // of `docs/store/submission-checklist.md` - plus the two manifest files and the `APP_META` module these
@@ -78,6 +83,14 @@
 //      red and names the item as unticked though it is decided.
 //   6. leave a ticked item ticked but delete the address from it - the AGPL address, or the published
 //      policy URL - and the blocker test goes red naming the value it expects.
+//   7. delete step ⑫ and the merchant blocker from the copy: that is the 2026-11-27 state this file was
+//      written against before CRD 0005. The step-count test goes red first, naming the eleven headings it
+//      found against the twelve the row pins, and the blocker test goes red naming the four it found
+//      against the five.
+//   8. tick the merchant item: the blocker test goes red, for run 4's reason - the agreement is the
+//      account holder's to sign.
+//   9. change step ⑫'s `- **谁做**：你` to 我: the ownership test goes red and names step ⑫, because the
+//      price page and the version's paid flag are AGC clicks and nothing on this side can make them.
 // Point `T12_ROOT` at that copy - the same variable the sibling case uses, so one copy repoints this
 // whole task folder - and run this file alone. The copy holds exactly the four files these assertions
 // read; nothing else is copied, and nothing is written anywhere.
@@ -126,14 +139,28 @@ const META = 'compatibility/overlay/standalone/60-about-meta.js';
 const PRIVACY_PUBLISHED_URL =
     'https://leo50896.github.io/trilium_Harmony/store/privacy-policy.html';
 
-/** The eleven numerals the row pins, in the order it pins them. */
-const NUMERALS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪'];
+/** The twelve numerals the row pins, in the order it pins them. */
+const NUMERALS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫'];
 
 /**
- * The eleven steps, in the pinned order, each with the word its heading has to carry.
+ * The heading `stepsOf` recognises: `### ⑫ 付费设置（本应用是付费下载，无试用）`.
+ *
+ * Built from `NUMERALS` rather than written out a second time. The two used to be two hand-kept copies of
+ * one list, and CRD 0005's twelfth numeral is exactly the edit that goes wrong when they are: a reader
+ * that still knows eleven numerals cannot see the twelfth step at all, so the count test would then be
+ * comparing ten steps to twelve and blaming the document. One list, one regex.
+ */
+const STEP_HEADING = new RegExp('^###\\s+([' + NUMERALS.join('') + '])\\s*(.*)$', 'u');
+
+/**
+ * The twelve steps, in the pinned order, each with the word its heading has to carry.
  *
  * The numeral and the heading are checked separately on purpose: a reordered section keeps its numeral
  * and a renumbered one keeps its heading, and either way a reader follows the wrong order.
+ *
+ * ⑫ is the paid-download settings step CRD 0005 added (2026-11-27): the app is sold as a paid download,
+ * with no free tier, no trial, no in-app purchase and no subscription, so the price and the version's
+ * paid flag are two more clicks after the review is submitted.
  */
 const PINNED_STEPS = [
     { numeral: '①', what: '名称可用性', title: /名称/u },
@@ -146,7 +173,8 @@ const PINNED_STEPS = [
     { numeral: '⑧', what: '隐私声明与隐私标签', title: /隐私声明/u },
     { numeral: '⑨', what: 'APP 备案', title: /备案/u },
     { numeral: '⑩', what: '电子版权证书', title: /电子版权/u },
-    { numeral: '⑪', what: '提交审核', title: /提交审核/u }
+    { numeral: '⑪', what: '提交审核', title: /提交审核/u },
+    { numeral: '⑫', what: '付费设置', title: /付费/u }
 ];
 
 /**
@@ -160,7 +188,8 @@ const AGC_CLICK_STEPS = [
     { numeral: '⑦', what: 'the store self-check' },
     { numeral: '⑨', what: 'the APP filing' },
     { numeral: '⑩', what: 'the e-copyright certificate' },
-    { numeral: '⑪', what: 'submit for review' }
+    { numeral: '⑪', what: 'submit for review' },
+    { numeral: '⑫', what: 'the paid-download settings' }
 ];
 
 /** The three columns every step carries, in the order a reader meets them. */
@@ -194,14 +223,14 @@ function excerpt(text, length = 90) {
  * `{ numeral, title, line, body: [{ text, line }] }`.
  *
  * A `## ` heading closes the step: the checklist has sections before the steps and after them
- * (`现状`, `阻塞项`, `十一步`, `提交之后`, `这份清单与其它文件的关系`), and text from one of those must never
+ * (`现状`, `阻塞项`, `十二步`, `提交之后`, `这份清单与其它文件的关系`), and text from one of those must never
  * be read as part of the last step.
  */
 function stepsOf(markdown) {
     const steps = [];
     let current = null;
     markdown.split('\n').forEach((line, index) => {
-        const heading = /^###\s+([①②③④⑤⑥⑦⑧⑨⑩⑪])\s*(.*)$/u.exec(line);
+        const heading = STEP_HEADING.exec(line);
         if (heading !== null) {
             if (current !== null) steps.push(current);
             current = { numeral: heading[1], title: heading[2].trim(), line: index + 1, body: [] };
@@ -302,17 +331,17 @@ async function agplSourceUrl() {
 }
 
 // ---------------------------------------------------------------------------
-// DoD 1 - the eleven steps, in order, each with its three columns
+// DoD 1 - the twelve steps, in order, each with its three columns
 // ---------------------------------------------------------------------------
 
-test('the eleven steps are the ones the row pins, in the pinned order', () => {
+test('the twelve steps are the ones the row pins, in the pinned order', () => {
     const steps = stepsOf(repoText(CHECKLIST));
 
     assert.equal(steps.length, PINNED_STEPS.length,
         CHECKLIST + ' has ' + steps.length + ' numbered step(s) (`### ①`-style headings), the task row '
         + 'pins ' + PINNED_STEPS.length + '. Steps found: '
         + JSON.stringify(steps.map((step) => step.numeral + ' ' + step.title))
-        + '. A missing step is a click the reader never makes, and a twelfth one is a promise nobody '
+        + '. A missing step is a click the reader never makes, and an extra one is a promise nobody '
         + 'checked');
 
     steps.forEach((step, index) => {
@@ -455,21 +484,23 @@ test('step ⑩ asks for the software name `zh_CN` declares, not a copy of it', (
 });
 
 // ---------------------------------------------------------------------------
-// DoD 3 - the four blocking items
+// DoD 3 - the five blocking items
 // ---------------------------------------------------------------------------
 
 /**
- * The four items the row pins, each with the state of its box today, the words that make it act-able:
+ * The five items the row pins, each with the state of its box today, the words that make it act-able:
  * a label an operator can recognise, and the concrete artefact or state the item is about.
  *
  * "Present" was never the interesting claim. A blocker that says "the certificate" sends the reader to
  * look for one thing; a blocker that says `.cer`, `.p7b`, `.p12` sends them to three files that either
- * exist on the machine or do not.
+ * exist on the machine or do not. The fifth arrived with CRD 0005 (2026-11-27) as the fifth: the app is
+ * a paid download, and a paid download needs a merchant account and a signed agreement before the price
+ * page in step ⑫ will accept anything.
  *
  * `ticked` is `true` for the two items that have moved: the AGPL address, because the user decided where
  * this build's corresponding source lives; and the privacy policy, because the page is published. Each
  * one carries the address that makes it true (`address`), and `decidedBy` says why that box is closed -
- * so an unticked one fails with the reason it is wrong, not with a shrug. The other two stay open, and
+ * so an unticked one fails with the reason it is wrong, not with a shrug. The other three stay open, and
  * `openBecause` is what the failure says instead: nothing on this side of the delivery can clear them, so
  * a tick on one is a promise nobody kept.
  *
@@ -535,10 +566,32 @@ const BLOCKERS = [
         why: 'a ticked "published" blocker has to say which document is published and where; without the '
             + 'file name the address offers some page, and without the public part a tick says nothing '
             + 'about whether a reviewer can reach it'
+    },
+    {
+        // The fifth, added by CRD 0005 (2026-11-27): the app is sold as a paid download, so the merchant
+        // service has to be open and the digital-goods agreement signed before step ⑫ can be done at all.
+        what: '商户服务已开通、《华为数字商品及联运服务协议》已签',
+        // Not /协议/: the privacy item and the name-availability item both talk about documents, and a
+        // looser anchor would either find them or find nothing. This one is the merchant account itself.
+        anchor: /商户服务/u,
+        ticked: false,
+        address: null,
+        addressFrom: null,
+        decidedBy: null,
+        openBecause: 'whether the merchant service is open and 《华为数字商品及联运服务协议》 is signed is '
+            + 'AGC\'s record of the account holder\'s contract, and no file in this repository can stand in '
+            + 'for it',
+        // Three things, and each one is a different way for this item to become un-act-able: the agreement
+        // is what is signed, the pricing document is where this build's paid model and its two prices are
+        // defined, and the step numeral is what makes the item a precondition of a click rather than a
+        // remark. Drop any of the three and the reader cannot tell what to go and do.
+        needs: ['《华为数字商品及联运服务协议》', 'docs/store/pricing.md', '⑫'],
+        why: 'a merchant blocker that names neither the agreement nor the paid model it gates is a box '
+            + 'about being ready, and the operator has no way to make it true'
     }
 ];
 
-test('the four blocking items are present, the two decided ones ticked and naming their addresses, the other two open', async () => {
+test('the five blocking items are present, the two decided ones ticked and naming their addresses, the other three open', async () => {
     const markdown = repoText(CHECKLIST);
     const items = blockerItems(markdown);
 
@@ -547,16 +600,16 @@ test('the four blocking items are present, the two decided ones ticked and namin
         + 'pins ' + BLOCKERS.length + ':\n  '
         + JSON.stringify(items.map((item) => '[' + item.box + '] ' + excerpt(item.text, 70))));
 
-    // Every box, judged in the state the four are in today. Two of them have moved: the user decided the
+    // Every box, judged in the state the five are in today. Two of them have moved: the user decided the
     // public place of this build's corresponding source, and the privacy policy is published at
     // `PRIVACY_PUBLISHED_URL`. Those two boxes are closed and each has to carry the address that makes it
-    // true. The other two cannot be closed from inside this repository, and a tick on one of them is a
+    // true. The other three cannot be closed from inside this repository, and a tick on one of them is a
     // promise nobody kept.
     for (const item of items) {
         const pinned = BLOCKERS.filter((blocker) => blocker.anchor.test(item.text));
         assert.equal(pinned.length, 1,
             CHECKLIST + ':' + item.line + ' blocking item "' + excerpt(item.text, 60) + '" carries '
-            + pinned.length + ' of the pinned labels; each of the four is one line the operator ticks or '
+            + pinned.length + ' of the pinned labels; each of the five is one line the operator ticks or '
             + 'does not, so this case can say what its box should be. Items found:\n  '
             + JSON.stringify(items.map((candidate) => '[' + candidate.box + '] '
                 + excerpt(candidate.text, 70))));
@@ -587,7 +640,7 @@ test('the four blocking items are present, the two decided ones ticked and namin
         const matches = items.filter((item) => blocker.anchor.test(item.text));
         assert.equal(matches.length, 1,
             CHECKLIST + ' has ' + matches.length + ' blocking item(s) naming ' + JSON.stringify(blocker.what)
-            + '; the four are each one line the operator ticks or does not, and a missing one is a '
+            + '; the five are each one line the operator ticks or does not, and a missing one is a '
             + 'blocker nobody knows about. Items found:\n  '
             + JSON.stringify(items.map((item) => excerpt(item.text, 70))));
 

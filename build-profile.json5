@@ -5,12 +5,25 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "<YOUR_DEBUG_CERT.cer>",
-          "keyAlias": "debugKey",
+          "certpath": "<YOUR_CERT.cer>",
+          "keyAlias": "trilium_key",
           "keyPassword": "<FILLED_BY_DEVECO>",
-          "profile": "<YOUR_DEBUG_PROFILE.p7b>",
+          "profile": "<YOUR_PROFILE.p7b>",
           "signAlg": "SHA256withECDSA",
-          "storeFile": "<YOUR_DEBUG_KEYSTORE.p12>",
+          "storeFile": "<YOUR_KEYSTORE.p12>",
+          "storePassword": "<FILLED_BY_DEVECO>"
+        }
+      },
+      {
+        "name": "release",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "<YOUR_CERT.cer>",
+          "keyAlias": "trilium_key",
+          "keyPassword": "<FILLED_BY_DEVECO>",
+          "profile": "<YOUR_PROFILE.p7b>",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "<YOUR_KEYSTORE.p12>",
           "storePassword": "<FILLED_BY_DEVECO>"
         }
       }
@@ -18,7 +31,7 @@
     "products": [
       {
         "name": "default",
-        "signingConfig": "default",
+        "signingConfig": "release",
         "compatibleSdkVersion": "5.0.5(17)",
         "targetSdkVersion": "6.0.2(22)",
         "runtimeOS": "HarmonyOS"

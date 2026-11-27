@@ -7,7 +7,9 @@
 //   -> e-copyright certificate -> submit for review". The task row turns that into eleven numbered
 //   steps, each with the same three columns (who / where / what to prepare), because a step a reader
 //   cannot act on is a step that gets skipped. The order is part of the answer: filing and the
-//   certificate gate the upload, and the upload gates both AGC checks.
+//   certificate gate the upload, and the upload gates both AGC checks. CRD 0005 (2026-11-27,
+//   user-decided) adds a twelfth, ⑫ 付费设置, and a fifth blocking item - the app ships as a paid
+//   download with no trial, so the price and the "paid" flag belong to the version being submitted.
 //
 //   DoD 5 (narrowed) - "no contradiction among the documents this job produced and the two READMEs,
 //   `README-zh.md` and `CHANGELOG.md`: the app name (zh/en), the version `1.0.0`, the bundle name and
@@ -285,12 +287,26 @@ const NAME_QUOTES = [
  */
 const NAME_SHAPE_ZH = /Trilium[\s\u00a0]*[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]{1,}/gu;
 const NAME_SHAPE_EN = /Trilium[\s\u00a0]+Notes?\b/gu;
+/** Any Han character at all: the cheapest honest reading of "this text is Chinese". */
+const HAN = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/u;
 
-/** The name-shaped parts of a quoted span (or of a labelled field), whitespace collapsed. */
+/**
+ * The name-shaped parts of a quoted span (or of a labelled field), whitespace collapsed.
+ *
+ * A quoted span is a claim about the name only when the name is **what the span is**: 「Trilium 笔记」
+ * and `` `Trilium 笔记` `` claim a name, while 「自建 Trilium 服务器 + 手机端」 (`pricing.md`, in a
+ * sentence about what the store page has to explain) is prose that happens to contain the word. So a
+ * match counts only if nothing else Han-shaped is left in the span beside it - a longer quoted
+ * sentence therefore yields no candidate at all, and the case says so rather than inventing a name
+ * claim nobody made.
+ */
 function namesIn(value) {
     const found = [];
-    for (const shape of [NAME_SHAPE_ZH, NAME_SHAPE_EN]) {
+    const shapes = [NAME_SHAPE_ZH, NAME_SHAPE_EN];
+    for (const shape of shapes) {
         for (const match of value.matchAll(shape)) {
+            const rest = value.slice(0, match.index) + value.slice(match.index + match[0].length);
+            if (HAN.test(rest)) continue;
             const name = match[0].replace(/\s+/gu, ' ').trim();
             if (!found.includes(name)) found.push(name);
         }
@@ -382,14 +398,18 @@ function claimAt(claim) {
 }
 
 // ---------------------------------------------------------------------------
-// The eleven steps, the four blockers, and the answers the checklist has to carry
+// The twelve steps, the five blockers, and the answers the checklist has to carry
 // ---------------------------------------------------------------------------
 
 /**
- * The eleven steps in the order the task row pins them, each with what its heading has to name and
- * what its body has to contain. `body` entries are the facts a reader would otherwise have to
- * reconstruct: the Profile follows the certificate, the bundle name is filed and typed into AGC, the
- * e-copyright certificate uses the Chinese name.
+ * The steps in the order they are pinned, each with what its heading has to name and what its body has
+ * to contain. `body` entries are the facts a reader would otherwise have to reconstruct: the Profile
+ * follows the certificate, the bundle name is filed and typed into AGC, the e-copyright certificate
+ * uses the Chinese name, and the paid model is set up from the price list this repository defines.
+ *
+ * The first eleven are the task row's own; the twelfth is CRD 0005 (2026-11-27, user-decided): the app
+ * ships as a **paid download with no trial**, so the price and the "paid" flag are part of the version
+ * the operator submits, and a step that leaves them out ships the app for free.
  */
 const STEPS = [
     { mark: '①', title: /名称可用性/u, body: [] },
@@ -402,7 +422,8 @@ const STEPS = [
     { mark: '⑧', title: /隐私声明/u, body: [/隐私标签/u] },
     { mark: '⑨', title: /备案/u, body: [/鸿蒙/u, /com\.leo50896\.triliumnotes/u] },
     { mark: '⑩', title: /电子版权证书/u, body: [/Trilium 笔记/u] },
-    { mark: '⑪', title: /提交审核/u, body: [] }
+    { mark: '⑪', title: /提交审核/u, body: [] },
+    { mark: '⑫', title: /付费|价格/u, body: [/docs\/store\/pricing\.md/u, /付费/u] }
 ];
 
 /** The three columns every step carries, and the two parties who can be named in the first one. */
@@ -413,21 +434,26 @@ const COLUMNS = [
 ];
 
 /**
- * The four blocking items, in the order the task row lists them, each with the state of its box and
- * the address that box is about.
+ * The five blocking items, in the order the checklist lists them, each with the state of its box and
+ * the words that make it act-able rather than a box somebody ticked.
  *
  * Two are cleared, both by decisions taken outside this repository on 2026-11-27: the public place of
  * this build's corresponding source (`APP_META.agplSourceUrl`) and the public place of the privacy
- * policy (`PRIVACY_PUBLISHED_URL`). The other two cannot be cleared from here: one needs the AGC
- * account the name is checked in, one needs the release certificate AGC issues. Each cleared box is
- * checked against the address it claims, and the AGPL one against `APP_META` - the module that owns
- * that value - so neither can be ticked with the wrong address in it.
+ * policy (`PRIVACY_PUBLISHED_URL`). Three cannot be cleared from here: the AGC account the name is
+ * checked in, the release certificate AGC issues, and the merchant service plus
+ * 《华为数字商品及联运服务协议》 that paid download depends on (CRD 0005) - the repository cannot see
+ * whether that agreement is signed, so the item has to name the agreement itself.
  */
 const BLOCKERS = [
-    { label: 'AGPL 地址已填', extra: /不是上游地址/u, box: 'x', names: APP_META.agplSourceUrl },
-    { label: '名称可用性已查', extra: null, box: ' ', names: null },
-    { label: '发布证书已就位', extra: null, box: ' ', names: null },
-    { label: '隐私政策已发布到公开地址', extra: null, box: 'x', names: PRIVACY_PUBLISHED_URL }
+    { label: 'AGPL 地址已填', box: 'x', needs: [APP_META.agplSourceUrl], extra: /不是上游地址/u },
+    { label: '名称可用性已查', box: ' ', needs: [] },
+    { label: '发布证书已就位', box: ' ', needs: [] },
+    { label: '隐私政策已发布到公开地址', box: 'x', needs: [PRIVACY_PUBLISHED_URL] },
+    {
+        label: '商户服务已开通、《华为数字商品及联运服务协议》已签',
+        box: ' ',
+        needs: ['商户服务', '《华为数字商品及联运服务协议》']
+    }
 ];
 
 /** The `### ① ...` step sections of the checklist, in file order. */
@@ -435,7 +461,7 @@ function stepSections(markdown) {
     const sections = [];
     let current = null;
     for (const line of markdown.split('\n')) {
-        const step = /^###\s+([①②③④⑤⑥⑦⑧⑨⑩⑪])\s*(.*)$/u.exec(line);
+        const step = /^###\s+([①②③④⑤⑥⑦⑧⑨⑩⑪⑫])\s*(.*)$/u.exec(line);
         if (step !== null) {
             if (current !== null) sections.push(current);
             current = { mark: step[1], title: step[2].trim(), body: [] };
@@ -457,10 +483,10 @@ function stepSections(markdown) {
 }
 
 // ---------------------------------------------------------------------------
-// DoD 1 - eleven steps, each with the same three columns
+// DoD 1 - twelve steps, each with the same three columns
 // ---------------------------------------------------------------------------
 
-test('the checklist exists and carries the eleven steps, in order, each with 谁做 / 在哪做 / 要准备什么', () => {
+test('the checklist exists and carries the twelve steps, in order, each with 谁做 / 在哪做 / 要准备什么', () => {
     assert.ok(existsSync(repoPath(CHECKLIST)),
         CHECKLIST + ' does not exist - the AGC runbook is what PRD MH9 asks this job for');
     const markdown = repoText(CHECKLIST);
@@ -520,7 +546,8 @@ test('the checklist names the real commands and paths of this repository, not a 
         [SIGNED_HAP, 'the HAP of the same run, the only installable file a phone gets (M1 DoD 2)'],
         ['code:9568320', 'the refusal `hdc install` answers for a `.app` - it is not a failure'],
         ['docs/store/privacy-policy.html', 'the one privacy text, and the page AGC links to'],
-        ['docs/store/listing.md', 'the copy that is pasted into the store form']
+        ['docs/store/listing.md', 'the copy that is pasted into the store form'],
+        ['docs/store/pricing.md', 'the price list the paid model is defined in (CRD 0005)']
     ]) {
         assert.ok(text.includes(needle),
             CHECKLIST + ' never names ' + JSON.stringify(needle) + ' (' + why + '). An operator '
@@ -599,14 +626,14 @@ test('the checklist says AGC\'s privacy statement is this HTML published at a pu
 });
 
 // ---------------------------------------------------------------------------
-// DoD 3 - the four blocking items
+// DoD 3 - the five blocking items (the fifth is CRD 0005's merchant item)
 // ---------------------------------------------------------------------------
 
-test('the checklist lists exactly the four blocking items: the two decided ones ticked, the other two open', () => {
+test('the checklist lists exactly the five blocking items: the two decided ones ticked, the other three open', () => {
     const markdown = repoText(CHECKLIST);
     const section = sectionsOf(markdown).find((candidate) => /阻塞项/u.test(candidate.heading));
     assert.ok(section !== undefined,
-        CHECKLIST + ' has no `## ` section headed 阻塞项. The four items are the difference between '
+        CHECKLIST + ' has no `## ` section headed 阻塞项. The five items are the difference between '
         + '"the material is written" and "the material can be submitted", and a reader has to be able '
         + 'to find that list without reading the whole file. Sections: '
         + JSON.stringify(sectionsOf(markdown).map((s) => s.heading)));
@@ -616,38 +643,41 @@ test('the checklist lists exactly the four blocking items: the two decided ones 
         .filter((match) => match !== null);
 
     assert.equal(items.length, BLOCKERS.length,
-        'the 阻塞项 section has ' + items.length + ' checklist item(s), the task row pins '
-        + BLOCKERS.length + ':\n  ' + JSON.stringify(items.map((m) => m[2])));
+        'the 阻塞项 section has ' + items.length + ' checklist item(s), the checklist pins '
+        + BLOCKERS.length + ' (the fifth is CRD 0005\'s merchant item):\n  '
+        + JSON.stringify(items.map((m) => m[2])));
 
     items.forEach((item, index) => {
         const expected = BLOCKERS[index];
         const body = item[2].trim();
         assert.ok(body.includes(expected.label),
             'blocking item ' + (index + 1) + ' is "' + body + '", which does not name '
-            + JSON.stringify(expected.label) + ' - the four items keep the order and the wording the '
-            + 'task row pins');
+            + JSON.stringify(expected.label) + ' - the five items keep the order and the wording they '
+            + 'are pinned in');
 
         assert.equal(item[1], expected.box,
             expected.box === 'x'
                 ? 'blocking item ' + (index + 1) + ' (' + expected.label + ') is not ticked. This one '
-                    + 'was cleared outside this repository on 2026-11-27 and the address it is about is '
+                    + 'was cleared outside this repository on 2026-11-27 and the thing that clears it is '
                     + 'named in the item; a document that leaves the box open tells the operator the '
                     + 'material is still missing'
                 : 'blocking item ' + (index + 1) + ' (' + expected.label + ') is ticked. This one cannot '
                     + 'be cleared from inside this repository: it needs the AGC account the name is '
-                    + 'checked in, or the release certificate AGC issues. A ticked box says the material '
-                    + 'is ready when it is not');
+                    + 'checked in, the release certificate AGC issues, or the merchant service and its '
+                    + 'agreement. A ticked box says the material is ready when it is not');
 
-        if (expected.names !== null) {
+        for (const need of expected.needs) {
             // The AGPL address is read from the module that owns it; the published policy URL has no
-            // in-repo owner and is the one constant at the top of this file. A literal copy of the
-            // first would be a second definition; a literal copy of the second is all there is.
-            assert.ok(body.includes(expected.names),
-                'blocking item ' + (index + 1) + ' (' + expected.label + ') is ticked and does not name '
-                + 'the address that makes it true: ' + JSON.stringify(expected.names)
-                + '. A ticked blocker with no address in it is a box somebody ticked');
+            // in-repo owner and is one constant at the top of this file. A literal copy of the first
+            // would be a second definition; the second is all there is. The merchant agreement is a
+            // name, not a value: it is asserted as written because the repository cannot see its state.
+            assert.ok(body.includes(need),
+                'blocking item ' + (index + 1) + ' (' + expected.label + ') never names '
+                + JSON.stringify(need) + ', which is the thing that clears it or the thing it is about. '
+                + 'A blocker whose reader cannot tell what to produce is a box somebody ticks by feel:\n  '
+                + JSON.stringify(body.slice(0, 200)));
         }
-        if (expected.extra !== null) {
+        if (expected.extra) {
             assert.match(body, expected.extra,
                 'blocking item ' + (index + 1) + ' has to say the address is not upstream\'s: an offer '
                 + 'that points at the unmodified project offers the wrong source with the right words '
@@ -706,7 +736,21 @@ test('the checklist says where the AGPL address stands today, and that the three
 // DoD 4 - four values, one definition each
 // ---------------------------------------------------------------------------
 
-test('the English and the Chinese app name are one value each, and the About page copies them', () => {
+/**
+ * The app's label: ONE name, in every system language.
+ *
+ * CRD 0005 (2026-11-27, user-decided) fixed the label to 「Trilium 笔记」 for the English fallback too,
+ * so `base` and `zh_CN` carry the same `app_name` and the About page copies it into both of its name
+ * fields. Before CRD 0005 this case judged two classes - a Chinese name and an English name - and that
+ * split is now the wrong shape: with one label the "English" class would have no claim left to check,
+ * and an empty class is not a passing class. So the two string tables are compared against each other,
+ * and every name-shaped value anywhere in the material is compared against the one label.
+ *
+ * What is not judged here: a document that wants to *talk about* an older name (`CHANGELOG.md` does
+ * when a rename is recorded). It must not present it as this app's name - in a label, in backticks, in
+ * 「」 or in bold - and this case is the reason to write such a sentence as prose instead.
+ */
+test('the app has one name in every language, and `base`, `zh_CN` and the About page all carry it', () => {
     const claims = dedupe([
         ...metaClaims().filter((claim) => claim.what.includes('appName')),
         ...claimsOf((line) => {
@@ -726,24 +770,25 @@ test('the English and the Chinese app name are one value each, and the About pag
         })
     ]);
 
-    const zh = claims.filter((claim) => /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/u.test(claim.value));
-    const en = claims.filter((claim) => !/[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/u.test(claim.value));
-
+    assert.equal(APP_NAME_EN, APP_NAME_ZH,
+        'the two string tables disagree about the app label: ' + STRING_EN + ' says '
+        + JSON.stringify(APP_NAME_EN) + ' and ' + STRING_ZH + ' says ' + JSON.stringify(APP_NAME_ZH)
+        + '. CRD 0005 fixed one label for every system language, so an English phone falling back to '
+        + '`base` would show a different name from a Chinese one - which is what the user decided '
+        + 'against');
     assert.equal(APP_META.appNameZh, APP_NAME_ZH,
-        'the About page and `zh_CN` disagree about the Chinese name: ' + JSON.stringify(APP_META.appNameZh)
+        'the About page and `zh_CN` disagree about the name: ' + JSON.stringify(APP_META.appNameZh)
         + ' (' + META + ') vs ' + JSON.stringify(APP_NAME_ZH) + ' (' + STRING_ZH + ')');
+    assert.equal(APP_META.appNameEn, APP_NAME_ZH,
+        'the About page\'s `appNameEn` is ' + JSON.stringify(APP_META.appNameEn) + ' and the label is '
+        + JSON.stringify(APP_NAME_ZH) + '. CRD 0005 keeps both fields so the page can print the store '
+        + 'name per language; both carry the one label');
 
-    assertOneValue('Chinese app name', {
+    assertOneValue('app name', {
         value: APP_NAME_ZH,
-        owner: STRING_ZH,
+        owner: STRING_ZH + ' and ' + STRING_EN,
         where: where(STRING_ZH, repoText(STRING_ZH), APP_NAME_ZH)
-    }, zh);
-
-    assertOneValue('English app name', {
-        value: APP_NAME_EN,
-        owner: STRING_EN,
-        where: where(STRING_EN, repoText(STRING_EN), APP_NAME_EN)
-    }, en);
+    }, claims);
 });
 
 test('the version is one value: `1.0.0`, as `AppScope/app.json5` defines it', () => {

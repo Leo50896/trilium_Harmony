@@ -1,10 +1,12 @@
 // Case T-03 - the app's identity: two names (Chinese/English), one version, readable descriptions,
 // and a device list that no longer claims a tablet nobody has ever tested.
 //
-// Why this case exists. PRD MH3 asks for the store identity: Chinese name "Trilium 笔记", English name
-// "Trilium Notes", `versionName 1.0.0`, and descriptions that no longer read "M1 probe shell". PRD §7
-// also decided the device list is `phone` only - a declared `tablet` is a device the reviewer may hold
-// the app to, and this project has no tablet evidence (PRD §7, MH3).
+// Why this case exists. PRD MH3 asks for the store identity: the Chinese name "Trilium 笔记",
+// `versionName 1.0.0`, and descriptions that no longer read "M1 probe shell". CRD 0005 then took the
+// English fallback away: the user chose ONE name, "Trilium 笔记", for every system language, so `base`
+// and `zh_CN` now carry the same value and the store listing keeps both name fields on the AGC side.
+// PRD §7 also decided the device list is `phone` only - a declared `tablet` is a device the reviewer
+// may hold the app to, and this project has no tablet evidence (PRD §7, MH3).
 //
 // What is asserted here, and what is deliberately somebody else's:
 //
@@ -153,7 +155,7 @@ test('T-03 DoD 1: app.json5 declares version 1.0.0 / code 1, labels itself $stri
 });
 
 // ---------------------------------------------------------------------------
-// 2. The name in both languages: `base` is English, `zh_CN` is Chinese
+// 2. The name: ONE value, carried by `base` and by `zh_CN` (CRD 0005)
 // ---------------------------------------------------------------------------
 
 /** The `value` of one string resource, by name, or a failed assertion that says which file is short. */
@@ -168,17 +170,36 @@ function stringResource(path, what, name) {
     return entry.value;
 }
 
-test('T-03 DoD 2: app_name is "Trilium Notes" in base and "Trilium 笔记" in zh_CN', () => {
-    // The English name is `base` - the folder every other language falls back to. It is also what the
-    // launcher shows on an English device, so the DoD names both values, not just the Chinese one.
-    assert.equal(stringResource(baseStringsPath, 'AppScope/resources/base/element/string.json', 'app_name'),
-        'Trilium Notes',
-        'base app_name must be the English name "Trilium Notes" (PRD §7), it is the fallback every '
-        + 'other language reads');
-    assert.equal(stringResource(zhStringsPath, 'AppScope/resources/zh_CN/element/string.json', 'app_name'),
-        'Trilium 笔记',
-        'zh_CN app_name must be the Chinese name "Trilium 笔记" (PRD §7): that is the name the '
-        + 'reviewer reads on a Chinese device, and the name the copyright certificate is filed under');
+test('T-03 DoD 2: app_name is "Trilium 笔记" in base and in zh_CN (CRD 0005)', () => {
+    // CRD 0005, decided by the user: the app is called "Trilium 笔记" on every system language. The old
+    // design had a per-language pair - an English fallback in `base` and Chinese in `zh_CN` - and that
+    // is exactly what the decision overruled, so this case no longer asks the two files to differ.
+    const CHOSEN_NAME = 'Trilium 笔记';
+    const baseName = stringResource(baseStringsPath, 'AppScope/resources/base/element/string.json', 'app_name');
+    const zhName = stringResource(zhStringsPath, 'AppScope/resources/zh_CN/element/string.json', 'app_name');
+
+    assert.equal(baseName, CHOSEN_NAME,
+        'base app_name must be the name the user chose for every system language, "Trilium 笔记" '
+        + '(CRD 0005). `base` is the fallback every language without a file of its own reads, so an '
+        + 'English device shows exactly this string, got ' + JSON.stringify(baseName));
+    assert.equal(zhName, CHOSEN_NAME,
+        'zh_CN app_name must be the same chosen name "Trilium 笔记" (CRD 0005): it is the name the '
+        + 'reviewer reads on a Chinese device, and the name the copyright certificate is filed under, '
+        + 'got ' + JSON.stringify(zhName));
+
+    // What replaces the old "the two values differ" assertion. Asserting that they still differ would
+    // keep asserting the design the user overruled, so the pair is checked for the two things the new
+    // decision actually needs: both files carry the chosen name, and the old English fallback is in
+    // neither. The second one is the load-bearing half - a leftover "Trilium Notes" in `base` is the
+    // one string every device with no file of its own would show, and it would still look like a
+    // correctly localised pair.
+    for (const [what, value] of [['base', baseName], ['zh_CN', zhName]]) {
+        assert.equal(value, CHOSEN_NAME,
+            what + ' must carry the one chosen name (CRD 0005), got ' + JSON.stringify(value));
+        assert.equal(value.includes('Trilium Notes'), false,
+            what + ' still carries the old English fallback "Trilium Notes" (CRD 0005): a device whose '
+            + 'language has no file of its own would show it, got ' + JSON.stringify(value));
+    }
 
     // Two files, one resource name: the qualifier directory only ever overrides by name, so a `zh_CN`
     // entry for a name `base` does not declare is a string nothing can resolve.
