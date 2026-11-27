@@ -21,7 +21,9 @@
 //     and the version from `AppScope/app.json5`, and the listing is required to carry them character
 //     for character. A case that hard-codes "1.0.0" would stay green while the manifest moved on, and
 //     then the review reads a listing for a build nobody uploaded;
-//   - the one-line summary is capped at 80 CHARACTERS (row's DoD), counted as code points, on one line;
+//   - the one-line summary has to fit AGC's real 17-character field (the row's DoD says 80; 17 is what
+//     the「准备提交」page accepts), counted as code points, and still carry the three ideas: local notes,
+//     offline use, the user's own sync server;
 //   - the full description must name each of six capabilities - 本地, 离线, 相机, 文件, 剪贴板, 备份 -
 //     separately, because PRD R1's countermeasure against "it is just a website in a shell" is a
 //     description that lists native work. The check is per word, in the 完整介绍 section only: a word
@@ -342,20 +344,38 @@ test('T-08 DoD 3: the version is app.json5\'s versionName, character for charact
 // 4. the one-line summary
 // ---------------------------------------------------------------------------
 
-test('T-08 DoD 2: the one-line summary is one plain line of at most 80 characters', () => {
-    const items = sectionItems('一句话简介');
-    assert.equal(items.length, 1,
-        'the one-line summary must be exactly one non-empty line; it holds ' + items.length + ': '
-        + JSON.stringify(items) + '. A paragraph in the "one-line" field is cut off in the store list, '
-        + 'and what is cut away is the half that says what the app is');
+/**
+ * AGC's real cap on 一句话简介, measured on the「准备提交」page: 17 characters.
+ *
+ * The row's DoD says 80 - that is the document's ceiling, and this is the field's. 17 is the binding
+ * one: the form refuses a longer line, and what a form refuses is a field the operator has to rewrite
+ * by hand at submission time. So the case asserts the smaller number.
+ */
+const SHORT_INTRO_CAP = 17;
 
-    const summary = items[0];
+test('T-08 DoD 2: the one-line summary fits AGC\'s 17-character field', () => {
+    const summary = labelledValue('一句话简介', '文案');
     const count = characterCount(summary);
-    assert.equal(count <= 80, true,
-        'the one-line summary is ' + count + ' characters; the row caps it at 80 (AGC truncates past its '
-        + 'limit, so the tail is lost without a warning). It reads: ' + JSON.stringify(summary));
+
+    assert.equal(count <= SHORT_INTRO_CAP, true,
+        'the one-line summary is ' + count + ' characters; AGC\'s「准备提交」page accepts at most '
+        + SHORT_INTRO_CAP + ' and refuses the field outright, so the operator would have to rewrite it by '
+        + 'hand. It reads: ' + JSON.stringify(summary));
     assert.equal(count >= 10, true,
         'the one-line summary is ' + count + ' characters, which cannot say what the app is');
+
+    // The three ideas the row asks this field to carry, each one its own assertion so a re-wording that
+    // drops one is reported by name: what the app is (local notes), that it works offline, and that the
+    // sync server is the user's own. A shorter line is allowed to say them in different words, not to
+    // leave one out.
+    assert.ok(summary.includes('本地'),
+        'the one-line summary does not say the notes are LOCAL: ' + JSON.stringify(summary));
+    assert.ok(summary.includes('离线'),
+        'the one-line summary does not say the app works OFFLINE: ' + JSON.stringify(summary));
+    assert.match(summary, /自建|自己的服务器|你自己的服务器/,
+        'the one-line summary does not say the sync server is the user\'s OWN (自建 / 你自己的服务器). '
+        + 'That is what separates this app from one with a vendor cloud, and it is the third of the three '
+        + 'ideas this field has to carry (PRD R5). It reads: ' + JSON.stringify(summary));
 
     // Plain text: this value is pasted straight into a form that renders no markdown.
     assert.doesNotMatch(summary, /\*\*|__|`|^\s*[-*#>]/,
@@ -364,7 +384,15 @@ test('T-08 DoD 2: the one-line summary is one plain line of at most 80 character
     assert.equal(/[\r\n]/.test(summary), false,
         'the one-line summary contains a line break');
 
-    console.log('# T-08: 一句话简介 是 ' + count + ' 个字符（上限 80）');
+    // The cap is a fact about AGC, so the section has to record it beside the line: a later editor who
+    // does not know the number will happily write 35 characters again.
+    const section = sectionItems('一句话简介').join('\n');
+    assert.match(section, /17/,
+        'the 一句话简介 section does not record AGC\'s 17-character cap. The number is the reason this '
+        + 'line is short; without it the next edit lengthens the line and the field refuses it at '
+        + 'submission time. The section reads:\n' + section);
+
+    console.log('# T-08: 一句话简介 是 ' + count + ' 个字符（AGC 上限 ' + SHORT_INTRO_CAP + '）');
 });
 
 // ---------------------------------------------------------------------------
