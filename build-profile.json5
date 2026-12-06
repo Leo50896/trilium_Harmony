@@ -1,0 +1,71 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "/home/wxl/huawei/developer_key/debug/debug.cer",
+          "keyAlias": "trilium_key",
+          "keyPassword": "0000001A5EA96798787CD87C36E3F6F6AD84C84CF470912674DDE08CE0D0080A6F3D1DF487108B6D66CC",
+          "profile": "/home/wxl/huawei/developer_key/debug/debugDebug.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/home/wxl/huawei/developer_key/debug/trilium_key.p12",
+          "storePassword": "0000001A8FDDBD37D503B63D653873775BA0CBC8BEB8CFFB354DF972396F50903650F50E2E8A600E95E5"
+        }
+      },
+      {
+        "name": "release",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "/home/wxl/huawei/developer_key/release/release.cer",
+          "keyAlias": "trilium_key",
+          "keyPassword": "0000001A01434E7B1F08FC1BB1C7977F5FA524A72FEF32E9800ACE2EE733D07D4DA663ED21E93A81AAC5",
+          "profile": "/home/wxl/huawei/developer_key/release/releaseRelease.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/home/wxl/huawei/developer_key/release/trilium_key.p12",
+          "storePassword": "0000001AA8310AEDB33C14315C086A31EDD28C28C33A31C25D903B7D08E6114B78EC06784B6FD132B12A"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "5.0.5(17)",
+        "targetSdkVersion": "6.0.2(22)",
+        "runtimeOS": "HarmonyOS"
+      },
+      {
+        "name": "release",
+        "signingConfig": "release",
+        "compatibleSdkVersion": "5.0.5(17)",
+        "targetSdkVersion": "6.0.2(22)",
+        "runtimeOS": "HarmonyOS"
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default",
+            "release"
+          ]
+        }
+      ]
+    }
+  ]
+}

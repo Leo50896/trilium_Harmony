@@ -1,0 +1,199 @@
+/* The 关于 page's dress (task T-07, load order 61).
+ *
+ * Every selector in this file starts at `.tn-about`, the page's own root class, and that is the whole
+ * of its safety: the file is injected into the head of every screen of the app, so a rule rooted
+ * anywhere else - `body`, `.note-detail`, a bare element - would repaint the note and the tree as well.
+ * The unit case under `qa/store-ready/T-07/` reads this file and refuses a selector that does not start
+ * there.
+ *
+ * The page is a full-screen overlay of its own, laid over the application: what is under it stays
+ * exactly where it was, and the back key takes the user back to the note they came from with the note
+ * untouched (ADR 0016). Nothing here calls a host method, loads anything from the network or depends on
+ * the application's theme beyond the token values it falls back to - the page has to read the same with
+ * the airplane mode on.
+ *
+ * The colours come from `tokens.css` where a token exists, with the value written beside it as a
+ * fallback: a token that is renamed upstream would otherwise leave an unreadable page instead of a
+ * slightly off one.
+ */
+
+.tn-about {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+    /* The top band is the status bar's: the window is full screen (T-23), so nothing above this page
+       reserves it and the title would run under the clock. The bottom inset was already read at the end
+       of this file; this is the same rule for the other end. */
+    padding: calc(16px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 18px 32px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--main-background-color, var(--tn-color-background, #242424));
+    color: var(--main-text-color, var(--tn-color-text, #cccccc));
+    font-family: system-ui, -apple-system, "HarmonyOS Sans SC", "Noto Sans CJK SC", sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+}
+
+/* The name and the version, at the top: what a reviewer looks for first. */
+.tn-about .tn-about-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--main-border-color, var(--tn-color-border, #454545));
+}
+
+/* The card's own border, so it separates on a light theme where a 10% grey wash is nearly invisible. */
+.tn-about .tn-about-rows {
+    border: 1px solid var(--main-border-color, var(--tn-color-border, #454545));
+}
+
+.tn-about .tn-about-app-name {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.tn-about .tn-about-app-name-en {
+    font-size: 15px;
+    opacity: 0.75;
+}
+
+/* Package name, version, licence: label on the left, value on the right. */
+/* Package name, version and licence as one object: a card, because three facts about the build are a
+   block of their own rather than three paragraphs of the page. */
+.tn-about .tn-about-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 14px;
+    border-radius: 10px;
+    background: rgba(127, 127, 127, 0.10);
+}
+
+.tn-about .tn-about-row {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+}
+
+.tn-about .tn-about-key {
+    flex: 0 0 4.5em;
+    opacity: 0.7;
+}
+
+.tn-about .tn-about-value {
+    flex: 1 1 auto;
+    word-break: break-word;
+}
+
+/* One heading per block, and the lines under it. */
+
+
+.tn-about .tn-about-section,
+.tn-about .tn-about-licence,
+.tn-about .tn-about-components,
+.tn-about .tn-about-privacy {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tn-about .tn-about-heading {
+    /* The room above is what makes the page read as sections rather than as one column: 8px was close
+       enough to the paragraph above that the heading looked like another line of it. */
+    margin-top: 24px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--main-text-color, var(--tn-color-text, #cccccc));
+}
+
+/* The first heading sits under the header's own rule, so it needs none of that room. */
+.tn-about .tn-about-licence .tn-about-heading {
+    margin-top: 4px;
+}
+
+.tn-about .tn-about-line {
+    margin: 0;
+    word-break: break-word;
+}
+
+/* The address of the corresponding source: its own box, because it is the one thing a licence
+ * question is answered with, and a reader has to be able to find it at a glance. */
+.tn-about .tn-about-source {
+    padding: 8px 10px;
+    border: 1px solid var(--main-border-color, var(--tn-color-border, #454545));
+    border-radius: 6px;
+    font-family: ui-monospace, "Cascadia Mono", "HarmonyOS Sans SC", monospace;
+    font-size: 14px;
+    word-break: break-all;
+    user-select: text;
+}
+
+/* The component list: one line per component, name, version and licence together. */
+.tn-about .tn-about-component-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tn-about .tn-about-component {
+    /* 9px rather than 4px: sixty rows at 4px read as one grey block. */
+    padding: 9px 0;
+    border-bottom: 1px solid var(--main-border-color, var(--tn-color-border, #454545));
+    font-size: 14px;
+    word-break: break-word;
+}
+
+.tn-about .tn-about-component:last-child {
+    border-bottom: none;
+}
+
+/* The policy: the published document's own shape, so it reads the same inside the app as on the page
+ * AGC points at. The heading sizes are deliberately modest - this is the body of the page, not a
+ * second title. */
+.tn-about .tn-about-privacy {
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--main-border-color, var(--tn-color-border, #454545));
+}
+
+.tn-about .tn-about-privacy-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.tn-about .tn-about-privacy-heading {
+    margin: 12px 0 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.tn-about .tn-about-privacy-paragraph {
+    margin: 0;
+    word-break: break-word;
+}
+
+/* A phone holds a page like this in one hand: leave the last line 32px clear of the screen edge, plus
+   the gesture strip's own height. The window is full screen since task T-23 (CRD 0015 §要什么 4), so the
+   page paints under the gesture bar and this reserve is what keeps the last line out of it. The inset
+   is read through the host's `--safe-area-inset-bottom` and never through the environment function on
+   its own: this page is appended to `document.body`, outside `#root-widget`, and ArkWeb answers that
+   function as 0 on this device (measured, `docs/evidence/M2/T-05-touch.md`), so the injected variable
+   is the only reading that reserves anything. */
+@media (max-width: 600px) {
+    .tn-about {
+        padding-bottom: calc(32px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), 0px));
+    }
+}

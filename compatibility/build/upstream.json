@@ -1,0 +1,47 @@
+{
+    "$comment": "Build inputs for the HarmonyOS bundle. Every value here is checked before a build runs and a mismatch stops it (ADR 0003).",
+    "upstream": {
+        "version": "0.108.0",
+        "repository": "TriliumNext/Trilium",
+        "tag": "v0.108.0",
+        "directory": "web",
+        "inputs": [
+            "package.json",
+            ".nvmrc",
+            "apps/standalone/vite.config.mts",
+            "apps/standalone/src/index.html",
+            "apps/standalone/src/main.ts"
+        ],
+        "$inputs": "The upstream files this pipeline reads. dist-manifest.sha256 records their SHA-256, which is what pins a built dist to the source bytes it came from (the archive carries no git commit)."
+    },
+    "toolchain": {
+        "$comment": "Both numbers are read out of the fetched tree - node from `upstream.inputs`' `.nvmrc`, pnpm from `package.json#packageManager` - and re-taken from that tree whenever `upstream.version` moves. They are not chosen here.",
+        "node": {
+            "source": ".nvmrc",
+            "version": "24.22.3",
+            "enforce": "major"
+        },
+        "pnpm": {
+            "source": "package.json#packageManager",
+            "version": "12.22.0"
+        }
+    },
+    "environment": [
+        {
+            "name": "NODE_ENV",
+            "rule": "not-equal",
+            "value": "development",
+            "why": "vite.config.mts mounts dev plugins (prefresh, the watcher) when this is \"development\""
+        },
+        {
+            "name": "CODECOV_TOKEN",
+            "rule": "unset",
+            "why": "the codecov plugin uploads bundle stats when it is set"
+        },
+        {
+            "name": "TRILIUM_INTEGRATION_TEST",
+            "rule": "unset",
+            "why": "vite.config.mts then copies the integration-test database into the bundle"
+        }
+    ]
+}

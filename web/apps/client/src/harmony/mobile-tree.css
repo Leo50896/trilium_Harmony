@@ -1,0 +1,475 @@
+/*
+ * 57-mobile-tree.css - the phone tree screen, after the column navigator became one expandable tree
+ * (ADR 0011 option A2, T-33).
+ *
+ * Everything here is scoped to `body.mobile` and to classes upstream never emits (`.tn-tree-*`), so
+ * the desktop layout and the note screen are untouched and no upstream rule competes for the same
+ * element. That last part is not a taste: this file is injected into `<head>` before the upstream
+ * stylesheets, where an equal-specificity declaration loses. It is why the row is `.tn-tree-row` and
+ * not `.mobile-navigator-row` - the latter would quietly pick up the `min-height: 52px` of
+ * `50-mobile-layout.css`, move the "eight rows" threshold and turn no test red.
+ *
+ * Only `.mobile-note-navigator` and `.mobile-navigator-scroll` keep their upstream names, and neither
+ * is restyled here: T-30 mounts the tree's sync status row against the scroll container by those two
+ * names. The tree screen has no toolbar row - the tree's first row is its root, right under the
+ * search box.
+ *
+ * Sizes: 1 CSS px is 1 vp in this shell (measured, `docs/evidence/M2/T-05-touch.md`), so 44px is the
+ * smallest target a fingertip hits and a row is 48px. Heights are `min-height` throughout, because
+ * at 130% text a row has to grow with its content instead of clipping it.
+ *
+ * Two tables, and the line between them (ADR 0001): `tokens.css`, generated from
+ * `compatibility/spec/tokens.json`, owns what is measured on the device - the row and handle sizes,
+ * the indent step, the bottom bar's pair. The `--order-*` block below is hand-written and belongs to
+ * this one screen: the page's own sizes and tints, none of them measured on a device, none of them
+ * named `--tn-*`. A value that has to be measured belongs in the token table, not in this block; a
+ * name the table does not own does not go in it either.
+ */
+
+/* The hand-written table: one block, the one home for every size and tint this screen invented
+   (ADR 0001). The page-level rules below read it, and so do the rows T-02 and the empty bookmark row
+   T-03 add; the names and values are frozen by the HLD's shared-names section, so a later task reads
+   them and never renames one.
+
+   The colours are aliases of the desktop left pane's own palette, not copies of its numbers (ADR
+   0005): under the next theme family the alias resolves to the exact colour the desktop draws, and
+   under an older theme family - where these names do not exist - the fallback is the equivalent
+   percentage of the body text colour (selected 14% = the next theme's `#ffffff25`, hover 5% = its
+   `#ffffff0d`). A bare `var(--left-pane-…)` would be dropped silently by the engine under those
+   themes, and the selected box would paint no background at all.
+
+   The row's three internal sizes are the desktop tree's, not this screen's (T-03): the icon is drawn
+   at `1.2em` inside a `1em` box (`stylesheets/tree.css:159-166`), the handle is a `1.5em` chevron
+   (`:71`), and the row's spacing is the desktop's two gaps - 5 vp after the handle (`:76`) and 7 vp
+   before the title (`:18`) - rather than one `gap` for all three. The em values are deliberately not
+   px: a box of `1em` is measured against the element's own font size, so it is the icon's 1.2em
+   square only while the two stay together. */
+body.mobile {
+    --order-gutter: 12px;
+    --order-card-radius: 12px;
+    --order-card-gap: 8px;
+    --order-card-end-gap: 12px;
+    --order-label: 12px;
+    --order-row-end: 8px;
+    --order-row-radius: 6px;
+    --order-root-inset: 18px;
+    --order-toggle-end: 5px;
+    --order-title-start: 7px;
+    --order-icon: 1.2em;
+    --order-chevron: 1.5em;
+    --order-indicator: 14px;
+    --order-pane: var(--left-pane-background-color, var(--main-background-color));
+    --order-icon-color: var(--left-pane-icon-color, currentColor);
+    --order-hover: var(--left-pane-item-hover-background, color-mix(in srgb, var(--main-text-color) 5%, transparent));
+    --order-selected: var(--left-pane-item-selected-background, color-mix(in srgb, var(--main-text-color) 14%, transparent));
+    --order-selected-text: var(--left-pane-item-selected-color, var(--main-text-color));
+    --order-selected-shadow: var(--left-pane-item-selected-shadow, none);
+    --order-selected-inset: var(--left-pane-item-selected-shadow-size, 2px);
+    --order-muted: var(--muted-text-color, color-mix(in srgb, var(--main-text-color) 62%, transparent));
+    --order-fade: 24px;
+    --order-hairline: 1px;
+    --order-focus-ring: 2px;
+    --order-touch: 44px;
+}
+
+/* =============================================================================================
+ * The page: one canvas, a card, and the pane (2026-12-04, re-cut 2026-12-05)
+ *
+ * The page's own background is the canvas, and the search field and the bookmarks are the cards on
+ * it - the same 12 vp radius, the theme's `--card-background-color`, all 12 vp in from the edges, so
+ * the eye reads "search, bookmarks" as two things on one page.
+ *
+ * The tree is not a card any more (T-02 of the desktop-parity pass): the desktop draws its tree on
+ * the left pane itself, which is one flat colour from under the toolbar to the bottom of the window,
+ * so here the surface moved up to `#mobile-sidebar-wrapper` and the tree's rows sit straight on it,
+ * 18 vp in from the pane's leading edge. A card around the tree put a 12 vp page-coloured gutter
+ * between the rows and the pane, which the desktop does not have.
+ *
+ * The 2026-12-04 pass wrote these rules as a second block that overrode the base rules above and
+ * below it. They are merged here: every `(selector, property)` in this file is declared once, and
+ * every number the page uses is read from the `--order-*` block.
+ * =========================================================================================== */
+
+/* The tree screen's surface is the pane itself (HLD §6 #1): the desktop's left pane is one flat
+   colour behind the tree, and the phone draws the same one - a second surface under the rows would
+   be a card with no edge, which is the state this pass removes. `--order-pane` is an alias of the
+   desktop pane's own variable with the page colour as its fallback (ADR 0005), and this rule is the
+   only declaration in the file: the pane's whole job is the colour it paints.
+
+   The selector carries two ids on purpose (ADR 0007): upstream paints this same element with
+   `#mobile-rest-container > #mobile-sidebar-wrapper { background: var(--main-background-color) }`
+   (`mobile_widgets/MobileSidebar.css:22`), which is (2,0,0). A `body.mobile #mobile-sidebar-wrapper`
+   is (1,1,1) and loses (the cascade counts ids first, whatever the order the sheets load in) - the
+   pane was never painted and only the device frame said so. Two ids + this file's `body.mobile` is
+   (2,1,1) and wins. The case pins both halves, ours and the upstream rule it is written against. */
+body.mobile #mobile-rest-container > #mobile-sidebar-wrapper {
+    background-color: var(--order-pane);
+}
+
+/* The search header: one field, 44 vp, the magnifier on the leading edge where a field's icon
+ * belongs, and the theme's own translucent fill rather than a solid block. The 10 / 8 block padding
+ * and the field's 2 / 8 margin around the magnifier are hand-tuned to the glyph and stay literals. */
+body.mobile #mobile-sidebar-wrapper .quick-search {
+    padding-block: 10px 8px;
+    padding-inline: var(--order-gutter);
+}
+
+body.mobile #mobile-sidebar-wrapper .quick-search .quick-search-box {
+    flex-direction: row;
+    min-height: var(--order-touch);
+    border-width: var(--order-hairline);
+    border-color: color-mix(in srgb, var(--main-border-color) 60%, transparent);
+    border-radius: var(--order-card-radius);
+    background: var(--quick-search-background, var(--card-background-color));
+}
+
+body.mobile #mobile-sidebar-wrapper .quick-search:focus-within .quick-search-box {
+    border-color: var(--quick-search-focus-border, var(--main-border-color));
+    background: var(--quick-search-focus-background, var(--card-background-color));
+}
+
+/* The magnifier: a 44 vp target of its own at the field's start, the icon kept at its theme colour
+   (the source's `!important` owns the glyph, so only the box is set here). */
+body.mobile #mobile-sidebar-wrapper .quick-search .search-button {
+    width: var(--order-touch);
+    min-height: var(--order-touch);
+    margin-inline: 2px 8px;
+    border-radius: var(--order-card-radius);
+}
+
+body.mobile #mobile-sidebar-wrapper .quick-search .search-string {
+    padding-inline: 0 14px;
+}
+
+/* Section labels: 12 vp, a step quieter than a row's title, so they group without competing. The
+   workspace heading is the one that carries this class. */
+body.mobile #mobile-sidebar-wrapper .mobile-navigator-children-label {
+    padding-block: 18px 8px;
+    padding-inline: var(--order-gutter);
+    font-size: var(--order-label);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--order-muted);
+}
+
+/* The bar cuts the list with a straight edge, and the 24 vp under it is the last row's room to be
+   scrolled clear: that padding is what `--order-fade` pays for now. There is no mask here any more
+   (CRD 0009, T-07): the fade that dissolved the list into the bar painted a grey band in dark, where
+   the card's (51,51,51) dissolving into the page's (36,36,36) reads as a smear under the search box
+   and another one above the bar - the user wants clean edges. The bar below owns the gesture strip
+   (`#mobile-bottom-bar`'s own bottom padding), so the scroll does not reserve it a second time -
+   that reserve was the second, unexplained gap under the card. The scrollbar is hidden because it
+   takes layout width out of this container's content box: the cards are inside it and the search
+   box is not, so a painted scrollbar leaves the cards ~10 vp narrower than the field above them. */
+
+/* The vendored sheet paints a 16 vp fade on this same element (`mobile_widgets/MobileNoteNavigator.css`
+   `:129-130`, its stop is `--navigator-group-spacing`, 16px at `:4`). This rule turns that mask off by
+   name, in both spellings ArkWeb understands; the shorthand is deliberate, because this file carries no
+   mask longhand at all (T-07). */
+body.mobile #mobile-sidebar-wrapper .mobile-navigator-scroll {
+    padding-bottom: var(--order-fade);
+    scrollbar-width: none;
+    mask: none;
+    -webkit-mask: none;
+}
+
+/* The engine's own scrollbar, for the same reason: ArkWeb follows the WebKit pseudo-element where
+   `scrollbar-width` alone is not understood, and the edge has to line up on both. */
+body.mobile #mobile-sidebar-wrapper .mobile-navigator-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* =============================================================================================
+ * The tree: rows, handle, marks
+ * =========================================================================================== */
+
+/* The list itself: one column, so the rows stack and the list scrolls as one surface. */
+body.mobile .tn-tree-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+/* One row is one note, and the tree's root is a row like any other. The row body is the tap target
+   that opens the note; the handle at its start is a second target of its own. The row's inline
+   rhythm is the desktop's two margins, not a `gap` (T-03): 5 vp after the handle and 7 vp before the
+   title, each declared on the element that owns it, and 8 vp after the last mark. One `gap` could
+   only give the handle, the icon and the title the same distance, which is not what the desktop
+   draws - and it was the last thing in this rule that made the title's x depend on its neighbours.
+
+   `position: relative` and `isolation: isolate` are a pair with the selected row's `::before`
+   (ADR 0004): the row is the box's containing block, and the isolation context keeps the box's
+   `z-index: -1` inside the row instead of behind the pane's own background. Without the isolation
+   the box disappears and no *other* test goes red - only a device frame shows it - so the two declarations
+   are never to be read as unrelated. */
+body.mobile .tn-tree-row {
+    display: flex;
+    align-items: center;
+    position: relative;
+    isolation: isolate;
+    min-height: var(--tn-tree-row-height);
+    padding-inline-end: var(--order-row-end);
+    border-radius: var(--order-row-radius);
+    color: var(--main-text-color);
+    text-align: start;
+}
+
+/* The tree's place on the pane: 18 vp in from the pane's leading edge, and the two block gaps
+   around the list - 8 vp between the bookmarks card and this one, 12 vp from the list's end. The 18
+   is the desktop's own arithmetic, not a taste: 6 vp around `div.tree` (`theme-next/shell.css:478-481`)
+   plus the root row's own 12 (`:499-501`), so a row on the phone starts where the desktop starts it.
+   This is the whole of the tree's own box now - no margin on the inline axis, no radius, no surface:
+   the pane behind it is the surface. */
+body.mobile #mobile-sidebar-wrapper .tn-tree-rows {
+    padding-inline-start: var(--order-root-inset);
+    margin-block: var(--order-card-gap) var(--order-card-end-gap);
+}
+
+/* Selected: where the open note is. The row's text takes the pane's selected colour, and the box is
+   the desktop's: a `::before` inset from every edge by `--order-selected-inset` (2 vp under the next
+   theme family), behind the row's own text through `z-index: -1`, 6 vp round, filled and shadowed
+   from the pane's palette (ADR 0004). It is a pseudo-element rather than the row's own background
+   for the reason the desktop gives: the inset leaves 2 vp of the row's surface visible on all four
+   sides, so a selected row reads as one small box, not as a 48 vp strip inside a list with no gaps. */
+body.mobile .tn-tree-row.is-active {
+    color: var(--order-selected-text);
+}
+
+body.mobile .tn-tree-row.is-active::before {
+    content: "";
+    position: absolute;
+    inset: var(--order-selected-inset);
+    z-index: -1;
+    border-radius: var(--order-row-radius);
+    background-color: var(--order-selected);
+    box-shadow: var(--order-selected-shadow);
+}
+
+body.mobile .tn-tree-row.is-archived {
+    opacity: 0.6;
+}
+
+/* Pressed: the desktop's hover colour. A fingertip has no hover, so the press is its counterpart -
+   the whole row lights up while the finger is down, and the box above it stays where it is (both
+   layers are the desktop's own order). The engine's highlight is turned off, because it would paint
+   a second feedback over this one. */
+body.mobile .tn-tree-row:active {
+    background-color: var(--order-hover);
+    -webkit-tap-highlight-color: transparent;
+}
+
+body.mobile .tn-tree-row:focus-visible {
+    outline: var(--order-focus-ring) solid var(--main-text-color);
+    outline-offset: calc(var(--order-focus-ring) * -1);
+}
+
+/* The expand/collapse handle, rendered only for a note that has children. A leaf row keeps an empty
+   box of the same width, so the titles of one level line up with each other. The glyph is the
+   desktop's own chevron size (`stylesheets/tree.css:71`), its 5 vp trailing margin is the desktop's
+   (`:76`), and its opacity is the desktop's `.65` (`theme-next/shell.css:581-584`).
+
+   There is no expanded/collapsed opacity any more (T-03). The desktop lifts the chevron to 1 on
+   *hover*, and a tree that is open is not hovered: `aria-expanded` is still the state's truth in the
+   DOM, but it no longer paints anything here, so a folder's chevron is never darker than its
+   neighbours' merely because it is open. */
+body.mobile .tn-tree-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 var(--tn-tree-toggle-size);
+    min-width: var(--tn-tree-toggle-size);
+    min-height: var(--tn-tree-toggle-size);
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: var(--main-text-color);
+    font-size: var(--order-chevron);
+    line-height: 1;
+    margin-inline-end: var(--order-toggle-end);
+    opacity: 0.65;
+}
+
+/* The leaf row's placeholder box: the same width, and the same trailing 5 vp, so a row without a
+   handle still starts its icon where the row above it starts its own. */
+body.mobile .tn-tree-toggle-spacer {
+    display: inline-block;
+    flex: 0 0 var(--tn-tree-toggle-size);
+    margin-inline-end: var(--order-toggle-end);
+}
+
+/* The icon sits in a fixed box, and that box is what makes the titles of one depth start on one x
+   (T-03). `inline-size: 1em` is measured against this element's own `font-size`, so with
+   `--order-icon: 1.2em` the box is a 1.2em square - exactly the desktop's `width: 1em` in front of
+   `font-size: 1.2em` (`stylesheets/tree.css:159-166`). Before this the box was as wide as whichever
+   glyph the note happened to carry, so a folder, a note and a table pushed their titles to three
+   different x. `display: flex` plus both centrings puts the glyph in the middle of its square, and
+   the colour is the desktop's `--left-pane-icon-color` (aliased in the block, ADR 0005). The em box
+   is one of HLD §9's allowed non-px values: 1em is a *relative* length on purpose. */
+body.mobile .tn-tree-row-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    inline-size: 1em;
+    block-size: 1em;
+    font-size: var(--order-icon);
+    color: var(--order-icon-color);
+}
+
+/* A title that is too long is an ellipsis rather than a second line: the row height must not depend
+   on how long a title happens to be. Its 7 vp leading margin is the desktop's, declared here rather
+   than as a row `gap` so it is measured from the icon's fixed box (T-03, `stylesheets/tree.css:18`).
+
+   The title takes its own text's width instead of the row's leftover (`flex-grow` 0): the clone and
+   share marks that follow it in `.mobile-navigator-title-group` sit right after the name, the way the
+   desktop's left pane draws them (`stylesheets/tree.css:183-190`, 4 px after the title), and the
+   row's free space stays after the marks. A long name still ends in an ellipsis before its marks -
+   the shrink factor stays 1, and `overflow: hidden` makes the flex item's minimum size 0 (job
+   `row-marks-inline`, T-01).
+   No weight rule lives below: every row is the body's 400 (ADR 0006). */
+body.mobile .tn-tree-title {
+    flex: 0 1 auto;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    margin-inline-start: var(--order-title-start);
+}
+
+/* Indent: one class per step, 10px a level, twenty levels (0 ... 19). The depth is a class and not an
+   inline style, so what a level looks like stays in this file. The root row is depth 0.
+
+   The class now carries one declaration - the row's leading inset. The second declaration it used to
+   carry sized the depth rail's background image (`--order-indent`), and the rail retired with the
+   2026-12-05 desktop-parity pass: the desktop draws no guide lines between levels.
+
+   The names are the step, so they moved with it: 2026-12-05 (job tree-desktop-parity / T-04) the step
+   went 16 -> 10 (`theme-next/shell.css:494-496`), and `-16 / -32 / ... / -80` became `-10 / -20 / ...
+   / -50`. The multiplier is the level, and the value is always `calc(var(--tn-tree-indent-step) * N)`.
+
+   The ladder runs to level 19 as of T-05 of the same pass, and the `⋯` mark that used to stand in for
+   everything deeper is gone. The desktop never caps the indent and never marks "deeper":
+   `theme-next/shell.css:494-496` gives every nested `ul` its 10px, however deep, and neither
+   `stylesheets/tree.css` nor that file draws a marker. Nineteen is this screen's limit for a different
+   reason - the room left for a title: 360 - 18 (the root's inset) - 19 x 10 - 75 (handle, gaps, icon)
+   - 38 (row end and the marks) = 39 vp, one character and the ellipsis; one level further is 29 vp
+   (HLD §7, ADR 0003). A row deeper than 19 shares the top rung instead of growing a twenty-first,
+   because a class name is the step times a level and there are finitely many of them. */
+body.mobile .tn-indent-0 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 0);
+}
+
+body.mobile .tn-indent-10 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 1);
+}
+
+body.mobile .tn-indent-20 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 2);
+}
+
+body.mobile .tn-indent-30 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 3);
+}
+
+body.mobile .tn-indent-40 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 4);
+}
+
+body.mobile .tn-indent-50 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 5);
+}
+
+body.mobile .tn-indent-60 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 6);
+}
+
+body.mobile .tn-indent-70 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 7);
+}
+
+body.mobile .tn-indent-80 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 8);
+}
+
+body.mobile .tn-indent-90 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 9);
+}
+
+body.mobile .tn-indent-100 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 10);
+}
+
+body.mobile .tn-indent-110 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 11);
+}
+
+body.mobile .tn-indent-120 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 12);
+}
+
+body.mobile .tn-indent-130 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 13);
+}
+
+body.mobile .tn-indent-140 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 14);
+}
+
+body.mobile .tn-indent-150 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 15);
+}
+
+body.mobile .tn-indent-160 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 16);
+}
+
+body.mobile .tn-indent-170 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 17);
+}
+
+body.mobile .tn-indent-180 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 18);
+}
+
+body.mobile .tn-indent-190 {
+    padding-inline-start: calc(var(--tn-tree-indent-step) * 19);
+}
+
+/* The tree's first frame, while the root's children are still being pulled from froca: a line inside
+   the list, not a spinner over the whole screen. It stays a row tall, and its words step back to the
+   quiet colour; the 8 / 8 pair and the spinner's 20 are HLD §9's kept literals. */
+body.mobile .tn-tree-loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--tn-tree-row-height);
+    padding-inline-start: 8px;
+    font-size: var(--order-indicator);
+    color: var(--order-muted);
+}
+
+body.mobile .tn-tree-loading .bx-spin {
+    font-size: 20px;
+}
+
+/* No weight rule lives under the rows any more (T-03, ADR 0006). This file used to carry three: the
+   root's 600, the selected row's 600 and a folder's 500 - the last one with two `:not()`s so its
+   `:has()` would not out-specify the other two - plus two opacity lifts on the selected row. The
+   desktop has one weight (`stylesheets/tree.css` writes none for a title, and
+   `theme-next/shell.css:598-600` holds the selected row at `normal`), and it tells a folder from a
+   note by the handle and the icon. What is left for "you are here" is T-01's box and the selected
+   row's brighter text colour: the selected row changes nothing inside the line - the icon's and the
+   handle's opacity are the same as on every other row, because the desktop's own .65 does not lift
+   on selection either. */
+
+/* The clone and share marks sit at the row's end; a step quieter than the title, they inform without
+   pulling the eye off it. */
+body.mobile .mobile-navigator-indicator {
+    font-size: var(--order-indicator);
+    opacity: 0.5;
+}
+
+/* No RTL block lives here any more. The two mirrors this file used to carry (the rail's background
+   position and the selected row's leading bar) followed mechanisms that are both gone, and what
+   replaced them is logical: the row is inset with `padding-inline-start` and `inset`, never with a
+   physical side, so the box and the indentation flip with the document's direction on their own
+   (HLD §6 RTL paragraph; the T-01 desktop-parity case checks for physical-direction padding, margin
+   and left/right offsets, and blanks comments before it scans). */

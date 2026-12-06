@@ -1,0 +1,85 @@
+{
+  // T-02's typecheck gate, as a FLAT project: no `references` anywhere, so `tsc -p` builds one
+  // program instead of walking `web/tsconfig.json`'s 21 references - 6 of which point at apps this
+  // repository does not vendor (`website`, `dump-db`, `edit-docs`, `db-compare`, `script-deployer`,
+  // `showcase`) and answer `TS6053` the moment they are read.
+  //
+  // `extends` gives `strict`, `skipLibCheck`, `customConditions: ["development"]` and the rest from
+  // the upstream base - they are not copied a second time, so a bump moves them here too.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // The base sets `composite: true`, which is incompatible with `noEmit`. Turning it off also
+    // requires turning off the two declaration-emit switches the base turns on: TypeScript rejects
+    // `declarationMap`/`emitDeclarationOnly` without `declaration` or `composite` (TS5069).
+    "composite": false,
+    "declarationMap": false,
+    "emitDeclarationOnly": false,
+    "noEmit": true,
+    // The union of the two app projects. `module`/`moduleResolution` come from the client project
+    // (bundler resolution is what the `.js`-suffixed imports into workspace package sources need),
+    // `jsx`/`jsxImportSource` from the client project, `types` is the union of both.
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "types": ["node", "preact", "vite/client"],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    // T-12's `.ts`-suffixed imports depend on this option being on.
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    // The client app's own three globs (`apps/client/tsconfig.app.json:37-41`).
+    "apps/client/src/**/*.ts",
+    "apps/client/src/**/*.tsx",
+    "apps/client/src/**/*.json",
+    // The standalone app's sources, RECURSIVE (its own leaf only says `src/*.ts`, which is one
+    // level deep): `apps/standalone/src/main.ts:3` imports `../../client/src/harmony/boot`
+    // relatively, so that tree has to be in the same program.
+    //
+    // `**/*.ts` also matches `.d.ts`, so `apps/client/src/harmony/host-globals.d.ts` enters the
+    // program with the first glob and its `declare global` reaches every file - which is the whole
+    // reason `apps/standalone/src/main.ts:99` stops reporting `TS2339`, with no source change.
+    "apps/standalone/src/**/*.ts",
+    // Two of the workspace package's globals are only declared by files nothing imports. The
+    // equivalent of `packages/ckeditor5/tsconfig.lib.json:18` (`include: ["src/**/*.ts"]`, where every
+    // file in the tree is a root) - a program that reaches the package through the client's imports
+    // only sees what is imported, and `packages/ckeditor5/src/index.ts:67` carries the comment
+    // "Import with sideffects to ensure that type augmentations are present" without importing
+    // `augmentation.ts` at all. Without these two roots the flat program answers 29 errors inside the
+    // package's own sources (`Cannot find name 'ContentEmbedToolProvider'`, `EditorConfig`,
+    // `HighlightJs`, ...).
+    "packages/ckeditor5/src/augmentation.ts",
+    "packages/ckeditor5/src/plugins/syntax_highlighting/augmentation.ts"
+  ],
+  "exclude": [
+    // The four excludes of the first version, plus the spec file of the client project and the six
+    // files of the standalone app's two web-worker projects. Those eight are DEVIATIONS from "both
+    // apps' sources, recursive", and each one is upstream's own boundary:
+    //
+    //   `**/*.spec.tsx`                     apps/client/tsconfig.app.json:28
+    //   apps/standalone/src/sw.ts           apps/standalone/tsconfig.app.json:15
+    //   apps/standalone/src/local-server-worker.ts     apps/standalone/tsconfig.app.json:16
+    //   apps/standalone/src/test_setup.ts              apps/standalone/tsconfig.app.json:17
+    //   apps/standalone/src/test_environment_worker.ts apps/standalone/tsconfig.app.json:18
+    //   apps/standalone/src/lightweight      apps/standalone/tsconfig.worker.json:9-17
+    //   apps/standalone/src/stubs            apps/standalone/tsconfig.worker.json:9-17
+    //
+    // The sw and worker files belong to two other upstream projects (`tsconfig.sw.json:1-11`,
+    // `tsconfig.worker.json:1-20`) that compile them with `lib: ["WebWorker"]`. A program that also
+    // holds the DOM lib cannot compile them - `sw.ts` alone answers 25 errors, starting with
+    // `Cannot redeclare block-scoped variable 'self'` - and keeping the two libs apart is exactly why
+    // those projects exist. Nothing under `apps/client/src` may ever appear here (DoD 5), and neither
+    // may `**/*.d.ts`: that would throw `harmony/host-globals.d.ts` out with it.
+    "**/*.spec.ts",
+    "**/*.spec.tsx",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "node_modules",
+    "apps/standalone/src/sw.ts",
+    "apps/standalone/src/local-server-worker.ts",
+    "apps/standalone/src/test_setup.ts",
+    "apps/standalone/src/test_environment_worker.ts",
+    "apps/standalone/src/lightweight",
+    "apps/standalone/src/stubs"
+  ]
+}

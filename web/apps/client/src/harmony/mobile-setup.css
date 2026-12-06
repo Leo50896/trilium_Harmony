@@ -1,0 +1,172 @@
+/*
+ * 52-mobile-setup.css - the phone skin for the three screens a fresh install shows before there is
+ * any note: the setup wizard (`setup.tsx`), the login page (`login.tsx`) and the set-password page
+ * (`set_password.tsx`).
+ *
+ * What this file is for: `50-mobile-layout.css` covers the application's own containers - the note
+ * tree, the bottom bar, the note screen - and none of them exists on these three screens. They are a
+ * `.setup-outer-wrapper` holding a `.setup-container` card with a `.page` inside it, sized by
+ * upstream's own `setup.css` / `login.css` / `set_password.css` for a desktop window: `.page` spends
+ * 2em of padding on each side, the footer's button is Bootstrap's 38px, a text field is the same
+ * height, and login and set-password stack the card's own 2em of padding on top of the page's
+ * because they have no `.slide-page` covering it. On a phone every one of those is either cramped or
+ * under the fingertip size. This file adds the missing sizes and changes nothing upstream. It reads the
+ * bottom safe-area inset again: the reserve for the gesture strip was retired on 2026-11-29 (CRD 0012 /
+ * ADR 0027) and brought back by CRD 0015 §要什么 4, because the window is full screen since task T-23 -
+ * the page paints under the gesture bar, and these three screens are the first thing a new user sees,
+ * so their footers are the one row a thumb has to hit.
+ *
+ * The wizard (language, the knowledge-base menu, sync-from-server, restore): its pages are laid out
+ * by `.slide-page`, which covers the whole card, so the rules below move `.page`'s own padding and
+ * leave the card alone. Login and set-password sit in the same `.setup-container` and share the
+ * field and footer rules; each of them needs one box correction of its own.
+ *
+ * Three rules decide the shape of everything below, and `qa/T-07b/case-07-setup-css-contract.test.mjs`
+ * enforces the first two:
+ *
+ *  - Every selector starts with `body.mobile`, so the desktop layout is never touched.
+ *  - The bottom safe-area inset is read as `var(--safe-area-inset-bottom, <the environment function>)`
+ *    and never as the environment function on its own: ArkWeb reports that function as 0 on this device
+ *    (measured, `docs/evidence/M2/T-05-touch.md`), so the host injects all four (web-host.md C2, written
+ *    by `Insets.ets`). The reserve was retired by CRD 0012 and restored by CRD 0015 §要什么 4; the
+ *    environment function read on its own here would restore the expression and not the reserve.
+ *  - No font-size below 15px: this is the first screen a new user reads, and the two upstream
+ *    values this file touches (the option card's description at 0.85em) are 13.6px.
+ *
+ * This file is injected at the top of `<head>`, and the upstream bundle's stylesheets come after it,
+ * so an equal-specificity declaration here LOSES. Every rule therefore repeats upstream's own
+ * selector chain and adds `body.mobile` to `body.setup` - one more class than the rule it beats,
+ * which is enough on its own. There is no `!important` anywhere in this file.
+ *
+ * Units: 1 CSS px is 1 vp in this shell - measured for T-05, see `docs/evidence/M2/T-05-touch.md`.
+ * The 44px below is therefore 44vp of touch area, the smallest target a fingertip still hits.
+ */
+
+/* Text floor, on all three screens. Upstream leaves the base size to the theme, which on a phone
+   can come out small; and the two `text-size-adjust` lines stop the engine from inflating text on
+   its own in landscape, which would fight the sizes set below. */
+body.mobile.setup {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* Upstream's own breakpoint is 700px: from there up the wizard is the fixed 750x650 desktop frame,
+   whose widths and heights are deliberate, so nothing below may apply to it. */
+@media (max-width: 699px) {
+
+    /* The page's padding, as one value each way. Upstream sets 2em here and reads it in the padding
+       of the page, the sticky footer's own padding and the footer's negative offset, so lowering the
+       variable moves all three together. The bottom is the visual 16px PLUS the gesture strip's own
+       height (CRD 0015 §要什么 4): the window is full screen since task T-23, so this card paints under
+       the strip and its last button has to stay above it. The inset is read through the host's variable
+       and never through the environment function on its own, which this engine answers 0. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page {
+        --page-padding-inline: 16px;
+        --page-padding-block: 16px;
+        padding-bottom: calc(16px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), 0px));
+    }
+
+    /* The footer is where the one action of each page lives ("Continue", "Finish setup", "Log in"), so
+       it keeps its own 16px of breathing room above the reserve: the strip's height on top of that
+       16px, which is what puts the button clear of the gesture area instead of inside it. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page > footer {
+        padding-bottom: calc(16px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), 0px));
+    }
+
+    /* That action at fingertip size. Bootstrap's `.btn` is 38px tall and its padding is what holds
+       it there, so a minimum is what raises it without touching the theme's look. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page > footer > .btn {
+        min-height: 44px;
+        min-width: 44px;
+        font-size: 16px;
+    }
+
+    /* The wizard's back button, drawn at the low-profile size (a 32px box). It is the only way back
+       to the previous step and it sits at the very top of the page, where a thumb reaches last. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page > .back-button {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    /* One option of the wizard menu - "create a new document", "sync from a server" - is the first
+       thing a new user taps. Its two lines of text already make it taller than 44px; the minimum
+       keeps it there if a translation shortens the description to one line. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .setup-option-card {
+        min-height: 44px;
+    }
+
+    /* And the description under that title, at upstream's 0.85em (13.6px at this base size). */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .setup-option-card p:last-of-type {
+        font-size: 15px;
+    }
+
+    /* Text fields: the server address and password of the sync page, and the password plus second
+       factor of the login and set-password pages. Bootstrap's `.form-control` is 38px, and its
+       1rem font is the size that keeps a phone from zooming the page on focus. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page .form-control {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    /* The language list is the wizard's first screen: one row per language, drawn at Bootstrap's
+       `.dropdown-item` padding, which is a 30px row. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page .dropdown-item {
+        min-height: 44px;
+    }
+
+    /* The dismiss button on the failure banner that covers the top of the page. The banner is the
+       only way to learn that creating the database failed, and this is the only way past it. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container .page-error .icon-action {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    /* Login: `login.css` gives the form 2em of padding above and below and another 2em of margin on
+       top, which on a phone pushes the password field under the keyboard for no gain. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container.login-container .page > main {
+        padding-block: 16px;
+    }
+
+    /* Set password: `set_password.css` pins `main` to 75% of the card with no breakpoint around it,
+       so on a 360vp screen the two fields share 270vp and their labels wrap. */
+    body.mobile.setup > .setup-outer-wrapper .setup-container.set-password-container .page > main {
+        width: 100%;
+    }
+}
+
+/*
+ * The privacy row on the three setup screens (privacy-consent/T-04).
+ *
+ * It sits under the form, above the footer button the thumb has to reach: the footer keeps its size and
+ * this row never pushes it off the screen, because a reader who cannot find the continue button on a fresh
+ * install has a worse problem than a missing policy link.
+ *
+ * Two rules of this file, both of which the first version broke: every selector starts with `body.mobile`
+ * (this skin only applies on the phone) and every `font-size` is an absolute px of at least 15, because a
+ * smaller one is a size a thumb cannot read at arm's length. No colour of its own: the properties it needs
+ * come from the same variables the rest of these screens use.
+ */
+body.mobile .tn-consent-link {
+    margin: 0 0 12px 0;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--main-text-color);
+    opacity: 0.75;
+}
+
+body.mobile .tn-consent-link .tn-consent-link-open {
+    /* An inline button that reads as a link: a real <button> so a keyboard and a screen reader treat it as
+       the control it is, with none of the browser's own chrome. Same size as its row, stated rather than
+       inherited, because this file's rule is that every size here is written down. */
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 16px;
+    font-family: inherit;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}

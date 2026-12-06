@@ -1,0 +1,15 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "Trilium Notes for HarmonyOS: entry module (M1 probe shell).",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {},
+  // The only dependency of the device test module (task T-09; PRD §6, ADR 0004 "附带决定").
+  // `@ohos.UiTest` is an SDK capability and is deliberately NOT declared: if it ever has to be,
+  // that is a second dependency and the task row says to ask before adding it.
+  "devDependencies": {
+    "@ohos/hypium": "1.0.30"
+  }
+}

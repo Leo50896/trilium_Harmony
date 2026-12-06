@@ -1,0 +1,31 @@
+# Line endings: stored as LF, checked out as LF, on every machine.
+#
+# ONE thing keeps the manifest repeatable, and it is this file alone (ADR 0006 option A): it decides
+# what a checkout - and a `git archive` - puts on disk, in every clone, with no local config.
+#
+# The second half is GONE, not moved. T-10a deleted the copy step that used to rewrite the layer's text
+# files to LF on their way into dist/, and the pipeline now copies the bundler's output byte for byte
+# (`cpSync`, `build-standalone.mjs`). So the hole is open again for a file git never checked out - an
+# editor saved it CRLF, a zip dropped it in: it reaches dist/ unchanged, and that changes
+# dist-manifest.sha256 for a reason that is not in the source.
+#
+# `*.sha256` is `text`, never `-text`: `-text` would tell git the manifest is binary, and a manifest
+# nobody can read in a diff is a manifest nobody reviews.
+#
+# A file already checked out is not rewritten by this file, and `git status` stays silent about it
+# (git considers CRLF and LF equal once the policy is in force). `qa/T-07/line-endings.test.mjs` is
+# what sees it, byte by byte - over `compatibility/`, `qa/`, `README*.md` and the `entry/src/` sources,
+# and NOT over `web/`. A CRLF inside `web/apps/client/src/harmony/` is in front of no gate at all.
+* text=auto eol=lf
+*.sha256 text eol=lf
+*.ps1 text eol=lf
+
+# The review surface, for anything that asks git which files are ours.
+#
+# `web/` is a vendored copy of upstream (T-01): 7 357 files nobody here wrote, and counting them as
+# our code would bury the files that were written here. The one directory inside it that IS ours is
+# `apps/client/src/harmony/` - that is the layer a reviewer actually reads, so it is taken back out of
+# the vendored count. Git applies the LAST matching rule for a path, so the narrow rule has to come
+# after the broad one; written the other way round it would change nothing at all.
+web/** linguist-vendored
+web/apps/client/src/harmony/** -linguist-vendored

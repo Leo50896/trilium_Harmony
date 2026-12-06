@@ -1,0 +1,37 @@
+# Upstream Trilium source: read-only reference for this job. Never committed —
+# it is 114 MB and we keep only our own changes out of it.
+Trilium-0.107.0/
+# The tree the pin names now. Both stay listed until T-01 vendors the closure into `web/`.
+Trilium-0.108.0/
+
+# Build output
+node_modules/
+oh_modules/
+dist/
+# Leading slash on purpose: a bare `build/` also matches compatibility/build/,
+# which holds the build scripts and must be committed.
+/build/
+entry/build/
+entry/.preview/
+.hvigor/
+.cxx/
+entry/.test/
+
+# The built Trilium web bundle, copied in from compatibility/build
+entry/src/main/resources/rawfile/standalone/
+
+# `sync-vendor.mjs` stages the archive and its unpacked tree here when it is pointed at the repository
+# root (the default). It normally uses the system temp directory, so this is only the belt to that
+# braces: a half-finished run must never leave an upstream source tree looking like committed work.
+.sync-vendor-staging-*/
+
+# HarmonyOS packages
+*.hap
+*.hsp
+*.har
+*.app
+
+# Editor / OS noise
+.idea/
+.DS_Store
+Thumbs.db

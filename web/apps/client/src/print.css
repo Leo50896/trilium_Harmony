@@ -1,0 +1,614 @@
+#print-root {
+    --print-font-size: 11pt;
+
+    /* Print is ink on paper: the app's adaptive colour system belongs to the themed screen, and a
+     * PDF has one colour scheme. These are the values the print view needs, owned here, so nothing
+     * of the app's theming has to be loaded into the document that also holds the app. */
+    background: #ffffff;
+    color: #111111;
+    --print-border: #c8c8c8;
+    --print-muted: #555555;
+    --print-link: #0b3d91;
+}
+
+#print-root h1, #print-root h2, #print-root h3, #print-root h4, #print-root h5, #print-root h6 {
+    color: #111111;
+}
+
+#print-root a,
+#print-root a:visited {
+    color: var(--print-link);
+}
+
+#print-root table,
+#print-root th,
+#print-root td {
+    border-color: var(--print-border);
+    color: #111111;
+}
+
+#print-root code,
+#print-root pre {
+    background: #f5f5f5;
+    color: #111111;
+    border-color: var(--print-border);
+}
+
+
+#print-root {
+    --print-font-family: var(--detail-font-family, sans-serif);
+
+    width: 100%;
+    height: 100%;
+    color: black;
+    font-family: var(--print-font-family);
+}
+
+#print-root .note-list-widget.full-height,
+#print-root .note-list-widget.full-height .note-list-widget-content {
+    height: unset !important;
+}
+
+#print-root .component {
+    contain: none !important;
+}
+
+#print-root[data-note-type="text"] .ck-content {
+    --ck-content-font-family: var(--print-font-family);
+    --ck-content-font-size: var(--print-font-size);
+    --ck-content-font-color: black;
+    --ck-content-line-height: 1.5;
+    --ck-content-color-image-caption-background: transparent;
+
+    font-size: var(--print-font-size);
+    text-align: justify;
+}
+
+#print-root .ck-content img {
+    max-width: 100%;
+    height: auto;
+}
+
+#print-root .ck-content figcaption {
+    font-style: italic;
+}
+
+#print-root .ck-content a {
+    text-decoration: none;
+}
+
+#print-root .ck-content a:not([href^="#root/"]) {
+    text-decoration: underline;
+    color: #374a75;
+}
+
+.ck-content .todo-list__label,
+#print-root .ck-content .todo-list__label * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+/* Checkboxes */
+@supports selector(.todo-list__label__description:has(*)) and (height: 1lh) {
+    /* Registering these as <length> resolves the `lh` unit to an absolute
+       length at the .todo-list__label__description element. The pseudo-elements
+       then inherit that frozen value, so changing the glyph's font-size on
+       ::after no longer feeds back into the box dimensions. */
+    @property --box-size {
+        syntax: "<length>";
+        inherits: true;
+        initial-value: 0px;
+    }
+    @property --box-vert-offset {
+        syntax: "<length>";
+        inherits: true;
+        initial-value: 0px;
+    }
+
+    /* Prevent variables from bleeding into nested items */
+    #print-root .ck-content .todo-list .todo-list {
+        --task-state-glyph: initial;
+        --task-state-glyph-font-family: initial;
+        --task-state-color: initial;
+    }
+
+    #print-root :where(.ck-content .todo-list li:where(:not([data-trilium-task-state]), [data-trilium-task-state="done"]):has(> .todo-list__label input[type="checkbox"]:checked)) {
+        --task-state-glyph: "";
+        --task-state-glyph-font-family: boxicons;
+    }
+
+    #print-root .ck-content .todo-list li {
+        /* The percentage of the line height that the check box occupies */
+        --box-ratio: 0.75;
+        /* The size of the gap between the check box and the caption */
+        --box-text-gap: 0.25em;
+
+        /* The percentage of the box size that the glyph occupies. */
+        --glyph-ratio: .70;
+
+        /* Registered as <length> above, so the `lh` unit is resolved to an
+           absolute length here at the li; descendants and pseudo-elements
+           inherit that frozen value, so changing the glyph's font-size on
+           ::after no longer feeds back into the box dimensions. */
+        --box-size: calc(1lh * var(--box-ratio));
+        --box-vert-offset: calc((1lh - var(--box-size)) / 2);
+    }
+
+    /* The print document does not load the app stylesheet, so neutralise the UA
+       paragraph margins for real-<p> item descriptions — the box is centred on
+       the li's first line and the text must start there too. */
+    #print-root .ck-content .todo-list li p {
+        margin-block: 0;
+    }
+
+    #print-root .ck-content .todo-list__label__description {
+        display: inline-block;
+        padding-inline-start: calc(var(--box-size) + var(--box-text-gap));
+        position: relative;
+    }
+
+    .ck-content .todo-list__label__description::before,
+    #print-root .ck-content .todo-list__label__description::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: var(--box-vert-offset);
+        width: var(--box-size);
+        height: var(--box-size);
+    }
+
+    /* The `_without-description` variant has no description span — the item text is
+       a sibling <p>. Turn the (otherwise empty) label itself into the box, anchored
+       on the li's first line, and indent the paragraph(s) to make room for it. */
+    #print-root .ck-content .todo-list__label.todo-list__label_without-description {
+        position: absolute;
+        left: 0;
+        top: var(--box-vert-offset);
+        width: var(--box-size);
+        height: var(--box-size);
+    }
+
+    .ck-content .todo-list__label.todo-list__label_without-description::before,
+    #print-root .ck-content .todo-list__label.todo-list__label_without-description::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+
+    #print-root .ck-content .todo-list li > .todo-list__label_without-description ~ p {
+        padding-inline-start: calc(var(--box-size) + var(--box-text-gap));
+    }
+
+    .ck-content .todo-list__label__description::before,
+    #print-root .ck-content .todo-list__label.todo-list__label_without-description::before {
+        --_border-tickness: 1pt;
+        outline: var(--_border-tickness) solid black;
+        outline-offset: calc(0pt - var(--_border-tickness));
+        border-radius: 2pt;
+    }
+
+    .ck-content .todo-list__label__description::after,
+    #print-root .ck-content .todo-list__label.todo-list__label_without-description::after {
+        content: var(--task-state-glyph);
+        line-height: var(--box-size);
+        text-align: center;
+        font-family: var(--task-state-glyph-font-family);
+        /* Em box == checkbox box, shrink via scale(): geometric centring,
+           consistent with the on-screen checkbox glyph. */
+        font-size: var(--box-size);
+        color: var(--task-state-color);
+        transform: scale(var(--glyph-ratio));
+    }
+
+    #print-root .ck-content .todo-list__label input[type="checkbox"] {
+        display: none !important;
+    }
+}
+
+/* #region Inline code */
+/* The print window loads neither style.css nor a theme (see loadStylesheets() in index.ts), so this
+ * repeats the on-screen rule with print-safe values instead of reading --inline-code-*. Printers
+ * drop backgrounds by default, which leaves the border as the only thing setting an inline snippet
+ * apart from the prose around it — so it has to survive greyscale on its own. */
+#print-root .ck-content code:not(pre code) {
+    padding: 0.1em 0.35em;
+    border: 1px solid #999;
+    border-radius: 3pt;
+    background-color: transparent;
+    font-size: 0.9em;
+    overflow-wrap: break-word;
+}
+/* #endregion */
+
+/* #region Keyboard shortcuts */
+/* Repeats `.ck-content kbd` from theme-next/dialogs.css with the light theme's colors. */
+#print-root .ck-content kbd {
+    display: inline-block;
+    margin: 0 1pt 1pt;
+    border: 0.75pt solid #999;
+    border-radius: 3pt;
+    padding: 0 4pt;
+    background: #f5f5f5;
+    box-shadow: 0 1pt 0 #999;
+    color: #3f3f3f;
+    font-family: var(--print-font-family);
+    font-size: 0.8em;
+    line-height: 1.4;
+    vertical-align: 1px;
+    white-space: nowrap;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+/* #endregion */
+
+/* #region Footnotes */
+.footnote-reference a,
+#print-root .footnote-back-link a {
+    text-decoration: none !important;
+}
+
+#print-root li.footnote-item {
+    position: relative;
+    width: fit-content;
+    /* The flex layout that top-aligns the number lives in style.css, which is not
+       loaded in print mode (see index.ts), so the rules are replicated here. */
+    display: flex;
+    list-style: none;
+    counter-increment: footnote-counter;
+}
+
+#print-root li.footnote-item::before {
+    content: counter(footnote-counter) ". ";
+    margin-right: 0.25em;
+}
+
+#print-root .ck-content .footnote-back-link {
+    margin-right: 0.25em;
+}
+
+#print-root .ck-content .footnote-section {
+    margin-top: 1em;
+    border-top: 1px solid #ccc;
+    padding-top: 1em;
+    counter-reset: footnote-counter;
+}
+
+#print-root .ck-content .footnote-content {
+    display: inline-block;
+    width: unset;
+}
+/* #endregion */
+
+/* #region Widows and orphans */
+p,
+#print-root blockquote {
+    widows: 4;
+    orphans: 4;
+}
+
+#print-root pre > code {
+    widows: 6;
+    orphans: 6;
+    overflow: auto;
+    white-space: pre-wrap !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+#print-root h6 {
+    page-break-after: avoid;
+    break-after: avoid;
+}
+/* #endregion */
+
+/* #region Tables */
+.table thead th,
+.table td,
+#print-root .table th {
+    /* Fix center vertical alignment of table cells */
+    vertical-align: middle;
+}
+
+#print-root pre {
+    box-shadow: unset !important;
+    border: 0.75pt solid #d0d0d0 !important;
+    border-radius: 2pt !important;
+}
+
+th,
+#print-root span[style] {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+/* #endregion */
+
+/* #region Spreadsheet */
+#print-root .spreadsheet-table {
+    border-collapse: collapse;
+    /* Gridlines are drawn by the renderer's own rule; on paper they are a hairline. At 0.5pt one
+       is narrower than every real cell border (>= 1px from the workbook data), so a cell's own
+       border always wins the border-collapse conflict and is never clobbered. */
+    --spreadsheet-gridline-width: 0.5pt;
+    --spreadsheet-gridline-color: #ccc;
+    /* Honour the per-column widths in the colgroup, as the share renderer does, so the printed
+       grid keeps the editor's geometry and the floating images stay over the cells they belong to. */
+    table-layout: fixed;
+    width: 100%;
+    font-size: var(--print-font-size);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+/* The context is in :where() so this stays a default: the renderer emits the commonest cell
+   style as a `.spreadsheet-table td` rule, which has to win over it. */
+#print-root :where(.spreadsheet-table) td {
+    padding: 2pt 4pt;
+    /* Match the spreadsheet: long text runs into empty neighbouring cells instead of wrapping,
+       which keeps every row at its declared height. The renderer sets overflow:hidden on the cells
+       whose neighbour holds a value, so only those are cut. */
+    white-space: nowrap;
+    overflow: visible;
+}
+
+/* On paper a link cannot be followed, so it keeps the cell's own text color and the underline
+   is the only marker, matching how .ck-content links print. */
+#print-root .spreadsheet-table a {
+    text-decoration: underline;
+    color: inherit;
+}
+/* #endregion */
+
+/* #region AI chat */
+#print-root[data-note-type="llmChat"] {
+    font-size: var(--print-font-size);
+}
+
+#print-root[data-note-type="llmChat"] .llm-chat-message-wrapper {
+    contain: none !important;
+}
+
+#print-root[data-note-type="llmChat"] .llm-chat-message-user {
+    background: #f0f0f0;
+    border: 0.5pt solid #ccc;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+#print-root[data-note-type="llmChat"] .llm-chat-footer {
+    /* The timestamp/usage footer is revealed on hover on screen; on paper there is no hover, and a
+       transcript wants its timestamps. */
+    opacity: 1;
+    color: #666;
+}
+/* #endregion */
+
+/* #region Collapsible blocks */
+/* A collapsed <details> hides its body in print too; overriding the UA's content-visibility on
+   ::details-content is the only CSS way to reveal it. The arrow is rotated to match. */
+#print-root details::details-content {
+    content-visibility: visible;
+}
+
+#print-root .ck-content details.trilium-collapsible > summary::before {
+    transform: scale(1.3) rotate(90deg) !important;
+}
+/* #endregion */
+
+/* #region Tabs */
+#print-root .ck-content .trilium-tabs {
+    margin: 1em 0;
+}
+
+#print-root .ck-content .trilium-tab {
+    break-inside: avoid;
+
+    #print-root & + .trilium-tab {
+        margin-top: 8pt;
+    }
+}
+
+#print-root .ck-content .trilium-tab-title {
+    width: fit-content;
+    min-width: 3em;
+    min-height: calc(1.5em + 4pt);
+    margin: 0;
+    padding: 2pt 8pt;
+    border: 0.5pt solid #ccc;
+    border-bottom: 0;
+    border-radius: 4pt 4pt 0 0;
+    background: #f0f0f0;
+    font-weight: 500;
+    text-align: start;
+    break-after: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+#print-root .ck-content .trilium-tab-panel {
+    padding: 6pt 10pt;
+    border: 0.5pt solid #ccc;
+    border-radius: 0 4pt 4pt 4pt;
+
+    #print-root & > :first-child {
+        margin-top: 0;
+    }
+
+    #print-root & > :last-child {
+        margin-bottom: 0;
+    }
+}
+/* #endregion */
+
+/* #region Page breaks */
+#print-root .page-break {
+    page-break-after: always;
+    break-after: always;
+}
+
+.page-break > *,
+#print-root .page-break::after {
+    display: none !important;
+}
+/* #endregion */
+
+/* #region Paper spec */
+/* The paper's layout, written down once. This region is the table in
+ * `decisions/adr/0009-a4-paper-spec-numbers.md` §4, and
+ * `qa/system-print-export/T-22/case-01-paper-spec.test.mjs` reads it back value by value - so a
+ * number here that the ADR does not explain is a new unexplained default, which is the state this
+ * region exists to end.
+ *
+ * The page rule (`margin: 25mm`) is NOT here: it stays in the `<style
+ * data-print-page>` node `print.tsx` injects, because `qa/print-cache/T-01/case-01` asserts that node
+ * can be taken off again (ADR 0008 §5.4). The body's own two numbers also stay where they already
+ * are - `--print-font-size: 11pt` (`:2`) and `--ck-content-line-height: 1.5` (`:60`), the properties
+ * `#print-root .ck-content` hands to the content - and are not repeated below, or one value would
+ * live in two places.
+ *
+ * Every selector starts with `#print-root` for the reason the rest of this file does: Bootstrap and
+ * `ckeditor5-content.css` are loaded into the print document *after* this stylesheet, and two of their
+ * rules are what the page was really drawn with before this region existed - Bootstrap's RFS `h1`
+ * (`calc()`, so 23.7 pt on A4) and its `pre { font-size: .875em }`, which is the 9.62 pt code block
+ * the 2026-12-03 export measured. An id prefix wins on specificity, so these values do not depend on
+ * which stylesheet arrived last.
+ *
+ * Units are pt: paper is measured in pt and the exported PDF is measured in pt (ADR 0010). */
+
+/* The heading ladder, 20 / 18 / 15 / 12.5 / 11 pt (ADR 0009 §3 group 3): each step about 1.15x the
+ * next, the line height relaxing as the size drops, and always more space above a heading than below
+ * it - a heading belongs to the text under it. */
+
+/* The note's title is a direct child of `#print-root` and NOT inside `.ck-content` (`print.tsx:417`),
+ * so no `.ck-content` rule reaches it: without this one Bootstrap's `h1` draws it. */
+#print-root > h1 {
+    margin: 0 0 14pt;
+    font-size: 20pt;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+#print-root .ck-content h1 {
+    margin: 18pt 0 8pt;
+    font-size: 18pt;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+#print-root .ck-content h2 {
+    margin: 14pt 0 6pt;
+    font-size: 15pt;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+#print-root .ck-content h3 {
+    margin: 12pt 0 4pt;
+    font-size: 12.5pt;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+/* h4-h6 are body size and differ only in weight: below h3 there is no room left for a step in size. */
+#print-root .ck-content h4,
+#print-root .ck-content h5,
+#print-root .ck-content h6 {
+    margin: 10pt 0 3pt;
+    font-size: 11pt;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+/* Paragraphs are blocks: 6 pt below and nothing above (two adjacent margins collapse to the larger
+ * one, so this is the gap between two paragraphs), and no first-line indent. */
+#print-root .ck-content p {
+    margin: 0 0 6pt;
+    text-indent: 0;
+}
+
+/* Lists indent by 2 em, which follows the font size, instead of Bootstrap's fixed 2 rem (32 px at any
+ * size); a list carries the same 6 pt block gap a paragraph does (ADR 0009 §3 group 5). */
+#print-root .ck-content ul,
+#print-root .ck-content ol {
+    margin: 0 0 6pt;
+    padding-inline-start: 2em;
+}
+
+#print-root .ck-content li {
+    margin: 0;
+}
+
+/* Code blocks: one size below the body (a monospace face is wider at the same size), an 8/10 pt
+ * inset, and the 8 pt gap that makes the block stand on its own. The border and the radius are set on
+ * this same selector at `:315` - that declaration carries `!important`, so its value is changed
+ * there and nowhere else (ADR 0009 §3 group 6). That border is 0.75 pt since CRD 0007: at 0.5 pt the
+ * renderer painted it as one pixel anyway, so the number and the paper disagreed (ADR 0012). */
+#print-root pre {
+    margin: 0 0 8pt;
+    padding: 8pt 10pt;
+    font-size: 9.5pt;
+    line-height: 1.4;
+}
+
+/* Tables: heavy outer edge, light inner grid, so where the table ends is visible at a glance. The
+ * colour is `--print-border` (`#c8c8c8`, `:9`) and is not touched: it already has a reading in a
+ * closed device record (`T-11-device.md:91`); only the widths move (ADR 0009 §3 group 7).
+ *
+ * The two widths are CRD 0007's: 1.5 pt outside, 0.75 pt inside - 2 px and 1 px on this pipeline.
+ * They used to be 0.75 / 0.5 pt, and the 0.5 was a number the page cannot draw: the renderer paints
+ * every line narrower than one pixel as one pixel, so the inner grid reached the paper at 0.75 pt and
+ * the table came out an even grid, the exact state the heavy outer edge exists to avoid (ADR 0012).
+ *
+ * The scope stops at `.ck-content` on purpose: the spreadsheet region above draws its grid from the
+ * workbook data at its own widths (`:329-354`), and a bare `#print-root td` would win that padding
+ * and border back from it. */
+#print-root .ck-content table {
+    width: 100%;
+    margin: 0 0 8pt;
+    border: 1.5pt solid var(--print-border);
+}
+
+#print-root .ck-content th,
+#print-root .ck-content td {
+    padding: 4pt 6pt;
+    border: 0.75pt solid var(--print-border);
+}
+
+#print-root .ck-content th {
+    font-weight: 700;
+    background: #f2f2f2;
+}
+/* #endregion */
+
+/* #region Print media - the sheet is plain paper */
+/* In print media the printed area has to be a white page and nothing else: no radius, no shadow, no
+ * full-screen height. A `border-radius` or a `box-shadow` on the sheet is not a decoration that gets
+ * dropped - the engine bakes it into a soft-mask bitmap. The 2026-12-02 file was 76.2% exactly that
+ * (109,670 of 143,890 bytes, `/ca 0.0588` and `/ca 0.2196`), and its second page was nothing but the
+ * shadow, cut in two by pagination (PRD v2 §2.9). `height: 100%` is the other half: with a
+ * full-screen `html` it is a second, empty page, which is why the sheet is pinned to `auto` here.
+ *
+ * Nothing above this block is scoped to print media, so these values only ever apply to the panel's
+ * copy of the document, never to the screen. */
+@media print {
+    html, body {
+        position: static;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        background: #fff;
+    }
+
+    #print-root {
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+        background: #fff;
+    }
+}
+/* #endregion */

@@ -1,0 +1,41 @@
+/* The desktop-only notice's dress (task T-17, load order 62).
+ *
+ * Every selector in this file starts at `.tn-desktop-only`, the notice's own root class, and that is the
+ * whole of its safety: the file is injected into the head of every screen of the app, so a rule rooted
+ * anywhere else - `body`, `.note-detail`, a bare element - would repaint the note and the tree as well.
+ * The case under `qa/store-ready/T-17/` finds the notice by this class.
+ *
+ * The panel takes no pointer events: it stands over the page for four seconds after a tap, and a box that
+ * swallowed the next tap would be a worse answer than the error it replaces.
+ *
+ * The colours come from `tokens.css` where a token exists, with the value written beside it as a
+ * fallback, exactly as `about.css` does: a token renamed upstream would otherwise leave an unreadable
+ * panel instead of a slightly off one.
+ */
+
+.tn-desktop-only {
+    position: fixed;
+    left: 50%;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    z-index: 2147483001;
+    box-sizing: border-box;
+    max-width: min(88vw, 520px);
+    padding: 12px 16px;
+    border: 1px solid var(--tn-color-border, #454545);
+    border-radius: 10px;
+    background: var(--tn-color-background, #242424);
+    color: var(--tn-color-text, #cccccc);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    font-family: system-ui, -apple-system, "HarmonyOS Sans SC", "Noto Sans CJK SC", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    text-align: center;
+    pointer-events: none;
+    transform: translateX(-50%);
+    -webkit-text-size-adjust: 100%;
+}
+
+.tn-desktop-only .tn-desktop-only-text {
+    margin: 0;
+    word-break: break-word;
+}

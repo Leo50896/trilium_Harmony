@@ -1,0 +1,256 @@
+/*
+ * 50-mobile-layout.css - the overlay that makes the official phone layout usable one-handed.
+ *
+ * What this file is for: `layouts/mobile_layout.tsx` already ships the two-screen phone shell
+ * (tree <-> note), and the shell it was written for is Capacitor's. On HarmonyOS ArkWeb reports a
+ * bottom safe-area inset of 0 - measured on the emulator, see the evidence file - so the bar sat on top
+ * of the gesture strip and every tap target kept the desktop size. This file adds the missing sizes,
+ * and changes nothing upstream. It reserves the strip at the bottom, which is the value CRD 0012 set to
+ * 0 and CRD 0015 brought back: the window is full screen since task T-23, the page paints under the
+ * gesture bar, and the bar pays for the strip out of its own padding so its buttons stay out of the
+ * gesture hot area.
+ *
+ * 树屏（tree screen, `#mobile-sidebar-wrapper`）：列表行、工具栏与底边留白的规则只作用在这一屏。
+ * 笔记屏（note screen, `#detail-container`）：标题栏、正文边界与编辑工具的规则只作用在这一屏。
+ *
+ * Two rules decide the shape of everything below, and both are enforced by
+ * `qa/T-05/overlay-css-contract.test.mjs`:
+ *
+ *  - Every selector starts with `body.mobile`, so the desktop layout is never touched.
+ *  - A safe-area inset is always read through its variable, as
+ *    `var(--safe-area-inset-top, <the environment function>)` - never the environment function on
+ *    its own, which would ignore the value the host injects (web-host.md C2: the host writes those
+ *    four variables, T-06 does the writing). The same shape covers the other three sides.
+ *
+ * This file is injected at the top of `<head>`, and the upstream bundle's stylesheets come after it,
+ * so an equal-specificity declaration here LOSES. Each rule below therefore carries one more step of
+ * specificity than the upstream rule it beats (an id, or `body.mobile` itself), which is enough on
+ * its own - with exactly one exception: upstream writes `display: flex` on `#launcher-container` as an
+ * INLINE style, which no selector reaches, so the bottom bar's one-row rule carries `!important` and
+ * says why on its own line. The contract test refuses any other `!important`, and any that arrives
+ * without a reason written on its line.
+ *
+ * Units: 1 CSS px is 1 vp in this shell - measured, see `docs/evidence/M2/T-05-touch.md`. The 44px
+ * below is therefore 44vp of touch area, the smallest target a fingertip still hits.
+ */
+
+/* Text floor for both screens. 16px is the size the note content is authored against; pinning it
+   stops a theme that ships `--main-font-size: small` from shrinking the tree, the title bar and the
+   editor together, and the two `text-size-adjust` lines stop the engine from inflating text on its
+   own in landscape. */
+body.mobile {
+    font-size: max(var(--main-font-size, 16px), 15px);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* Phone mode only, the same split upstream draws: from 992px up the same `body.mobile` is the
+   tablet layout, which puts the bar at the top of the window, and the rules below would be wrong
+   there. */
+@media (max-width: 991px) {
+
+    /* How much room the bottom of the window reserves: the gesture strip's own height, read from the
+       host's injected `--safe-area-inset-bottom` (web-host.md C2). Upstream reads
+       `--mobile-bottom-offset` in the bar's padding, in a bottom menu's distance from the bar and in
+       the note panel's footer, but only fills it on iOS (`body.ios`), so on this shell it is a value
+       the overlay owns.
+
+       This is the value CRD 0012 set to `0px` and CRD 0015 §要什么 4 brings back: since task T-23 the
+       window is full screen (`setWindowLayoutFullScreen(true)`, before the page is asked for), so the
+       gesture strip is the PAGE's bottom 28vp and the page has to reserve it itself. Two different
+       questions, two different answers: CRD 0012 asked for the bar to reach the screen's edge, and this
+       time the bar still does - its fill covers the whole 83vp - while its BUTTONS move back above the
+       gesture hot area they had slid into (measured: the reserve line is y=2148 and the buttons sat at
+       2094..2208, which is 60 physical px inside it). The 83vp is 55 + 28: the 1px border, the 54px row
+       and the reserve.
+
+       `max(..., 0px)` keeps an engine that reports a negative inset from pulling the bar off the
+       screen. The floor token `--tn-bottombar-offset-floor` stays in `compatibility/spec/tokens.json`
+       and is read by nothing (CRD 0012 retired it, and only the reserve comes back): its value is
+       `0px`, so naming it would add a token to a declaration without changing a pixel.
+       Set on the two roots those three hang from: the widget tree, and the dropdown portal, which
+       lives beside it. */
+    body.mobile #root-widget,
+    body.mobile > .tn-dropdown-portal {
+        --mobile-bottom-offset: max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), 0px);
+    }
+
+    /* Bottom bar: a solid fill down to the screen edge, with the gesture strip's 28vp reserved as its
+       own bottom padding - so the fill reaches the edge and the icon row stops above it. The row is
+       54px and the reserve 28, which is the 83vp the token table measures (1px border + 54 + 28). */
+    body.mobile #mobile-bottom-bar {
+        padding-bottom: var(--mobile-bottom-offset);
+        border-top: 1px solid var(--main-border-color);
+        /* The page's own background, not the launcher pane's. With the reserve gone the user still saw a
+           band under the icon row, and the two were two colours: this bar painted
+           `--launcher-pane-horiz-background-color` (`#282828` in the dark theme) while the window it now
+           sits directly on paints `--main-background-color` (`#242424`), so the one step between them read
+           as a strip that was still there. The pane token keeps its other readers upstream
+           (`--launcher-pane-background-color`, `--active-tab-background-color`), so only this rule changes
+           (CRD 0012 / ADR 0027). */
+        background-color: var(--main-background-color);
+
+        /* The bar's two size variables, at the values upstream's `theme-next/base.css` ships: the pane's
+           height and each button's width and height with `!important`, computed from this pair, so a
+           button box is `calc(54 - 2 * 8) = 38px` and the overlay adds no floor of its own - a minimum
+           here could only lift the box off that arithmetic and paint a plate outside the row. */
+        --launcher-pane-horiz-size: var(--tn-bottombar-pane-size);
+        --launcher-pane-horiz-button-margin: var(--tn-bottombar-button-margin);
+    }
+
+    /* The global menu at the end of this bar is a boxicon (`bx bx-menu`), whose size comes from
+       upstream's `button.global-menu-button` (`widgets/buttons/global_menu.css:26`) at 16px, while the
+       four launchers beside it are drawn at 24px (`stylesheets/style.css:2387`). Neither value is wrong
+       alone - the desktop's horizontal bar is built around the 16px one - but two sizes in the same
+       38px box is what made this hamburger read as smaller than its neighbours. So it takes the
+       launcher's 24px here, and both upstream values stay exactly as they are.
+
+       Scoped to this subtree because the desktop's horizontal bar renders the very same
+       `button.global-menu-button`: in `layouts/MobileLayout.tsx` only the phone bar hangs under
+       `#mobile-bottom-bar`, and the vertical rail is a child of `#mobile-rest-container` instead. It
+       sits inside this `max-width: 991px` block because `NARROW_LAYOUT` (`services/utils.ts:397`) is
+       that same query - the rule is on exactly when the bar is rendered, and the tablet in portrait,
+       which renders this same bar, gets it for that same reason.
+
+       ADR 0001's open question was whether `bx-menu`'s glyph - it keeps narrower side margins than the
+       launcher icons do - sits tight at 24px in the `54 - 2 * 8 = 38px` box. T-02's on-device
+       screenshot closed this: the ink is 48 physical px inside the 78 px content box, 15 px of slack on
+       each side, and smaller than all four neighbours' ink, so 24px holds and no 22px fallback was
+       needed. */
+    body.mobile #mobile-bottom-bar .global-menu-button {
+        font-size: 24px;
+    }
+
+    /* Note screen title bar. 52px holds a 44px target with room above and below it, and the fill
+       marks where the chrome ends so a scrolling note does not run into the buttons. */
+    body.mobile #detail-container .title-row {
+        height: 52px;
+        min-height: 52px;
+        padding-inline: 4px;
+        background-color: var(--accented-background-color);
+        border-bottom: 1px solid var(--main-border-color);
+    }
+
+    /* Its three buttons - back to the tree, the note panel, the note menu - are drawn at the theme's
+       32px desktop size, which is below the 44px a thumb hits reliably. */
+    body.mobile #detail-container .title-row .icon-action {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    /* Editor toolbar. The CKEditor toolbar already reaches 44px per button through
+       `--mobile-toolbar-button-size`, which is what makes the strip usable; pinning it here keeps a
+       theme from shrinking the one control the user presses while typing, and the island's own
+       minimum keeps the whole strip a full target rather than a row of 44px islands.
+       The island sits above `#mobile-bottom-bar` inside the note area, and the bar reserves the
+       gesture strip again since CRD 0015 - so the island's own 44px clears the strip on top of that. */
+    body.mobile #detail-container .classic-toolbar-island {
+        --mobile-toolbar-button-size: 44px;
+        min-height: 44px;
+    }
+
+    /* A table block in a text note (CKEditor's `<figure class="table">`). The table keeps the width
+       its columns need: `width: 100%` cannot shrink a table below its minimum content width, and one
+       long unbreakable cell is enough to push a two-column table past the note's width. Upstream
+       renders that figure as a `display: table` box, which shrink-wraps to the table and then hangs
+       over the note on both sides - and because nothing under it scrolls, the second column is
+       clipped at the screen edge and cannot be reached at all.
+
+       A block box fills the note's width instead of growing past it, so the table's excess is the
+       block's own overflow, and `overflow-x` gives it a scroll container of its own. The page still
+       never scrolls sideways, because the width that was overflowing the note now stops at the
+       block's edge. `overscroll-behavior-x` keeps a swipe that reaches either end of a table from
+       being chained to the page behind it. */
+    body.mobile .ck-content .table {
+        display: block;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+    }
+
+    /* Tree screen rows. 52px means a row is hit where the thumb lands, and the 12px of vertical
+       padding keeps a two-line title from being cut by the row's own height instead of pushing the
+       next row down. */
+    body.mobile #mobile-sidebar-wrapper .mobile-navigator-row {
+        min-height: 52px;
+        padding-block: 12px;
+    }
+
+    /* The row toolbar above the list (up, forward, un-hoist) was 40px, just under the fingertip
+       size, and its labels sat 4px from the left edge of the screen. */
+    body.mobile #mobile-sidebar-wrapper .mobile-navigator-toolbar-button {
+        min-height: 44px;
+        padding-inline: 8px 12px;
+    }
+
+    /* Safe areas, the top and the two sides. They are `#root-widget`'s padding, restated here so this
+       file names them in one place and a theme that resets the root's padding cannot put the page under
+       the status bar or a rounded corner. The bottom is deliberately not here: it is the bar's own
+       offset, set above (28vp of gesture strip since CRD 0015).
+       Since task T-23 the window is full screen and reserves no edge, so these three are the page's
+       own - the top one is the 42vp under the clock, injected by `host/Insets.ets` from
+       `getWindowAvoidArea` and never a constant in the shadow of the status bar.
+       `max(..., 0px)` keeps an engine that reports a negative inset from pulling the page off the
+       screen. */
+    body.mobile #root-widget {
+        padding-top: max(var(--safe-area-inset-top, env(safe-area-inset-top)), 0px);
+        padding-left: max(var(--safe-area-inset-left, env(safe-area-inset-left)), 0px);
+        padding-right: max(var(--safe-area-inset-right, env(safe-area-inset-right)), 0px);
+    }
+}
+
+/* The bottom bar's five items are one row - except that upstream's DOM splits them: the four launchers
+   sit inside `#launcher-container` and the global menu beside it (`MobileLayout.tsx:72-80`). That
+   container is a flex item with `width: 100%` that has to share the row with the menu, so it gets 386 of
+   the 440 vp and spreads its four items inside that box: symmetric inside, 51 physical px (17 vp) right
+   of the screen's centre. Taking the box away puts all five items in the row itself, and `space-evenly`
+   then leaves the same room on both edges and between every pair (measured: 109 px on each side, 85 px
+   between items). Nothing is compensated and no number is written here - the box that cut the row in
+   two is simply gone.
+
+   The media query is `STACKED_TREE_LAYOUT` (`services/utils.ts:416-417`), not the `max-width: 991px`
+   above: the tablet in portrait renders this same bar, but `isTreeStacked()` is false there and its bar
+   is already symmetric (toggle + container + menu), which it keeps. `qa/remove-upload-download-entries/
+   T-03/case-01` holds this prelude to that literal character for character. */
+@media (max-width: 743px), (max-device-width: 599px), (max-device-height: 599px) {
+    body.mobile #mobile-bottom-bar #launcher-pane {
+        justify-content: space-evenly;
+    }
+
+    body.mobile #mobile-bottom-bar #launcher-pane #launcher-container {
+        display: contents !important; /* upstream writes `display: flex` on this element as an inline style (`LauncherContainer.tsx:49-56`), and no selector beats an inline style: without this the four launchers stay in their own 386 vp box and the group stays 51 px right of the screen's centre */
+    }
+}
+
+/* An install that already has the tab-switcher launcher keeps it: the hidden-subtree check creates and
+   updates, it does not delete a note the definition no longer lists. One tab is all a phone holds, so it
+   is hidden here rather than left as a button that lists a single card. The id in the selector outranks
+   the bar's own rule, so no !important is needed. */
+body.mobile #launcher-pane .mobile-tab-switcher {
+    display: none;
+}
+
+/* ==== The bottom bar's five keys: pressed feedback ========================================
+
+   The bar's geometry does not move here: the row is still 54, the button box still
+   `calc(54 - 2 * 8) = 38`, and the five keys still divide the row with `space-evenly` (the rule
+   above). `qa/T-53/case-01`, `qa/T-34/tree-chrome` and this job's T-04 case read the other half.
+
+   The sync entry (`#mobile-bottom-bar .sync-status-widget`) is upstream's icon, and this sheet
+   draws nothing on it. T-04 decorated it with a 6px status dot and two state rules; the user
+   withdrew that decoration on 2026-12-05 (CRD 0009, T-06), so the entry keeps the icon its own
+   `SyncStatus.css` gives it in each of its six states. The widget's class name is written here only
+   so the next reader knows the sheet does not style it - no selector below names it.
+
+   Nothing here selects a launcher by id: the phone bar's four entries are decided in
+   `harmony/mobile-bottom-bar.ts`, and a stylesheet reaching for one of them would be that decision
+   written a second time (`qa/mobile-bottom-bar-fixed/T-01/case-06`). */
+
+/* The pressed state of all five keys: the app's pressed tint, and the engine's own highlight turned
+   off so a key does not show two feedbacks at once (the tree rows do the same,
+   `mobile-tree.css`:202). The global menu is not a `.launcher-button` - it is the fifth key of the
+   same row - so it is named here too. */
+body.mobile #mobile-bottom-bar .launcher-button:active,
+body.mobile #mobile-bottom-bar .global-menu-button:active {
+    background-color: var(--hover-item-background-color);
+    -webkit-tap-highlight-color: transparent;
+}
