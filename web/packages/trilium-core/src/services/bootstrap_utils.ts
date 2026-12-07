@@ -13,12 +13,14 @@ import BNote from "../becca/entities/bnote";
 import { getPlatform } from "./platform";
 import { isSetupAuthRequired, isSetupSecondFactorRequired } from "./setup_auth";
 import { getSetupTargetScreen, hasExistingData, isSetupRequested } from "./setup_mode";
+import { isResumedInitialSync } from "./sync_resume";
 import sqlInit from "./sql_init";
 import { md5 } from "./utils/index";
 
 export default function getSharedBootstrapItems(assetPath: string, dbInitialized: boolean) {
     const sql = getSql();
     const currentLocale = getCurrentLocale();
+    const resumedInitialSync = isResumedInitialSync({ dbInitialized, setupRequested: isSetupRequested(), schemaExists: sqlInit.schemaExists(), syncServerHost: optionService.getOptionOrNull("syncServerHost") });
 
     const commonItems = {
         assetPath,
@@ -29,11 +31,14 @@ export default function getSharedBootstrapItems(assetPath: string, dbInitialized
         layoutOrientation: "vertical" as const,
         headingStyle: "plain" as const,
         componentId: "",
-        // Schema present but not yet initialized means a sync was started and interrupted, so the
-        // setup screen resumes it instead of starting over. A fully initialized DB is never mid-sync.
-        // Kept in the common items so both payload shapes carry the flag uniformly. An instance that
-        // was asked into setup has a finished database behind it, so its schema says nothing here.
-        syncInProgress: !dbInitialized && !isSetupRequested() && sqlInit.schemaExists(),
+        // `syncInProgress` means "an initial sync was started and has not finished". A schema on its own
+        // is NOT that: the criterion is `isResumedInitialSync()` in sync_resume.ts, and it asks for a
+        // configured sync server as well, because a database with a schema and no server can never be
+        // resumed - that state is what used to strand the first-run screen on a progress bar that could
+        // not move. A fully initialized DB is never mid-sync. Kept in the common items so both payload
+        // shapes carry the flag uniformly. An instance that was asked into setup has a finished database
+        // behind it, so its schema says nothing here.
+        syncInProgress: resumedInitialSync,
         // Where the wizard should open, whether it still has anything to lose, and whether it has to
         // be unlocked before it will act on it. Only a marker says otherwise; a first run leaves all
         // three at their first-run answers.

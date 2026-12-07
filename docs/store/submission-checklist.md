@@ -1,6 +1,6 @@
 # AGC 提交清单（AGC = AppGallery Connect，华为应用市场的应用后台）：从材料到「提交审核」
 
-- 版本：1.0.4
+- 版本：1.0.5
 - 应用名：`Trilium 笔记`
 - 名字只有一个，对任何系统语言都是它（CRD 0005）：两份 `string.json` 的 `app_name` 都是这个中文名，英文系统回退到 `base` 时显示的也是它。AGC 的表单若按语言分栏填名称，中英两栏都填这一个。
 - 包名：`com.leo50896.triliumnotes`
@@ -83,7 +83,7 @@
 - **谁做**：你 + 我
 - **在哪做**：仓库根，bash（这台机器是 Linux）。
 - **要准备什么**：第 ③ 步的三样材料已经写进 `build-profile.json5` 的 `signingConfigs`（手册第五步，两个口令由 DevEco 写成加密串，不要手抄）；干净检出上先跑一次 `node compatibility/build/build-hap.mjs`（源码随仓库来，它装依赖后出 HAP），之后发布命令才能工作。
-- 出包前对一眼 `AppScope/app.json5`：`versionName` 是 `1.0.4`、`versionCode` 是 `3`。AGC 按 `versionCode` 判断这是不是一个新版本，而包里那个版本是构建时从 `AppScope/app.json5` 读进去的——那份清单里的值不对，包里的版本也就不对。
+- 出包前对一眼 `AppScope/app.json5`：`versionName` 是 `1.0.5`、`versionCode` 是 `4`。AGC 按 `versionCode` 判断这是不是一个新版本，而包里那个版本是构建时从 `AppScope/app.json5` 读进去的——那份清单里的值不对，包里的版本也就不对。
 - 出包命令是 `node compatibility/build/build-app.mjs`：退出码 0，末三行是 `build-app: APP`、`build-app: HAP`、`build-app: sha256`，产物在 `build/outputs/release/Trilium_Harmony_web-release-signed.app`，把路径与 sha256 抄下来。
 - **做完怎么确认**：`node compatibility/build/inspect-package.mjs build/outputs/release/Trilium_Harmony_web-release-signed.app` 退出 0，六条判断全过（`debug:false`、`label` 非空、`bundleType:"app"`、API Level ≥ 10、`.app` 与包内 HAP 两个体积都 ≤ 4 GiB）。出完包**不用改**：`products` 有两行，`default` 产品那行的 `signingConfig` 指向 `default`（调试签名，装手机），`release` 那行指向 `release`（发布签名，出 `.app`），`build-app.mjs` 自己带 `-p product=release`。**别把 `release` 那行改成 `default`**——构建照样成功，签出来的却是调试证书签的发布包，到 AGC 才报。出完包 `git diff build-profile.json5` 应该是空的；`signingConfigs` 里的任何值都不动，整份复制 `build-profile.json5` 更不是切换手段（见 `signing.md` 第五步）。
 
@@ -91,8 +91,8 @@
 
 - **谁做**：你
 - **在哪做**：AGC → 应用 → 上传（版本/包管理）。
-- **要准备什么**：`.app` 一个文件（不是 `.hap`——`.hap` 是手机的安装包格式，手机装的就是它；`.app` 是 AGC 收的整包格式，里面装着那个 HAP——也不是把 HAP 改个后缀）；`versionName` 是 `1.0.4`、`versionCode` 是 `3`（AGC 按 `versionCode` 判新版本，下次上传要把它加一）；证书与 Profile 不用另外上传，签名已经落在包里。
-- **做完怎么确认**：AGC 显示包已上传、版本与 `1.0.4` / `3` 一致。`.app` 本身装不到手机上：`hdc install -r build/outputs/release/Trilium_Harmony_web-release-signed.app` 会报 `code:9568320`（no signature file），那不是失败；手机上要验的是**调试构建**（`build-hap.mjs`，`-p product=default`）出的 `entry/build/default/outputs/default/entry-default-signed.hap`；`.app` 里那份是**发布构建**（`build-app.mjs`，`-p product=release`，自己落在 `entry/build/release/outputs/default/`）打进去的。两份不是同一次构建，谁也不能代表谁。
+- **要准备什么**：`.app` 一个文件（不是 `.hap`——`.hap` 是手机的安装包格式，手机装的就是它；`.app` 是 AGC 收的整包格式，里面装着那个 HAP——也不是把 HAP 改个后缀）；`versionName` 是 `1.0.5`、`versionCode` 是 `4`（AGC 按 `versionCode` 判新版本，下次上传要把它加一）；证书与 Profile 不用另外上传，签名已经落在包里。
+- **做完怎么确认**：AGC 显示包已上传、版本与 `1.0.5` / `4` 一致。`.app` 本身装不到手机上：`hdc install -r build/outputs/release/Trilium_Harmony_web-release-signed.app` 会报 `code:9568320`（no signature file），那不是失败；手机上要验的是**调试构建**（`build-hap.mjs`，`-p product=default`）出的 `entry/build/default/outputs/default/entry-default-signed.hap`；`.app` 里那份是**发布构建**（`build-app.mjs`，`-p product=release`，自己落在 `entry/build/release/outputs/default/`）打进去的。两份不是同一次构建，谁也不能代表谁。
 
 ### ⑥ 合法性检测
 
@@ -130,15 +130,15 @@
 
 - **谁做**：你
 - **在哪做**：电子版权证书的办理入口由 AGC 上架材料那一页给出（华为自己的电子版权服务或它接受的服务商），按那一页的说明提交。这条链路只有你的账号能进，本仓库核实不到它的菜单文字，所以这里不写菜单路径。
-- **要准备什么**：软件名必须与应用名一致，就是 `Trilium 笔记`；版本 `1.0.4`，与 `AppScope/app.json5` 的 `versionName` 一致；应用图标 `docs/store/icon-216.png`（216×216，若证书那一栏按 1024 收就用 `docs/store/icon-1024.png`；两份都是 RGB、不带 alpha 通道，说明见上面那段）；应用简介与截图，取自 `docs/store/listing.md` 与 `docs/store/screenshots.md`。
-- **做完怎么确认**：证书上的软件名与 `Trilium 笔记` 一字不差、版本与 `1.0.4` 一致。名字或版本对不上，这张证书证明的是另一个应用。
+- **要准备什么**：软件名必须与应用名一致，就是 `Trilium 笔记`；版本 `1.0.5`，与 `AppScope/app.json5` 的 `versionName` 一致；应用图标 `docs/store/icon-216.png`（216×216，若证书那一栏按 1024 收就用 `docs/store/icon-1024.png`；两份都是 RGB、不带 alpha 通道，说明见上面那段）；应用简介与截图，取自 `docs/store/listing.md` 与 `docs/store/screenshots.md`。
+- **做完怎么确认**：证书上的软件名与 `Trilium 笔记` 一字不差、版本与 `1.0.5` 一致。名字或版本对不上，这张证书证明的是另一个应用。
 
 ### ⑪ 提交审核
 
 - **谁做**：你
 - **在哪做**：AGC → 应用 → 提交审核。
 - **要准备什么**：前面该做的都做完；四条阻塞项全部已勾（见「阻塞项」）；三张截图已拍好上传（见 `docs/store/screenshots.md`）；隐私声明的公开地址打得开；第 ⑫ 步的收费模式已经在这个版本上设成免费——「价格与销售范围」与「版本信息」里的「付费情况」两处都设成免费，漏一处，商店页上的收费模式就不是你要的那个。
-- **做完怎么确认**：AGC 显示「审核中」，版本 `1.0.4`。结果以你收到的那封通知为准；被拒就按它的原文改，别猜它想要什么。
+- **做完怎么确认**：AGC 显示「审核中」，版本 `1.0.5`。结果以你收到的那封通知为准；被拒就按它的原文改，别猜它想要什么。
 
 ### ⑫ 收费模式：免费
 

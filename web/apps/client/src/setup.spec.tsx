@@ -369,6 +369,205 @@ describe("SyncInProgress", () => {
     });
 });
 
+describe("the way out of the sync-in-progress screen", () => {
+    /** The frame the user was left on: the server answers, and says no pull has ever started. */
+    const stuckFrame: Stats = { outstandingPullCount: 0, totalPullCount: null, initialized: false, lastSyncError: null };
+
+    /** `SetupPage` draws the button only when the page was handed an `onBack`. */
+    function backButton() {
+        return container.querySelector<HTMLButtonElement>(".page.sync-in-progress button.back-button");
+    }
+
+    beforeEach(() => {
+        stats = stuckFrame;
+        vi.stubGlobal("confirm", vi.fn(() => true));
+    });
+
+    it("leaves the progress screen from the state the user was stuck in", async () => {
+        // Worth its own case: this is the answer the screen sat on for 30+ seconds with no way off.
+        const setState = vi.fn();
+        renderInto(<SyncInProgress device="server" setState={setState} />);
+        await flushEffects();
+
+        expect(backButton()).not.toBeNull();
+        backButton()?.click();
+
+        expect(setState).toHaveBeenCalledWith("firstOptions");
+    });
+
+    it("asks before walking away, because the copy already pulled is thrown out", async () => {
+        const setState = vi.fn();
+        vi.stubGlobal("confirm", vi.fn(() => false));
+        renderInto(<SyncInProgress device="server" setState={setState} />);
+        await flushEffects();
+
+        backButton()?.click();
+        expect(window.confirm).toHaveBeenCalledTimes(1);
+        expect(setState).not.toHaveBeenCalled();
+
+        // The same press, answered the other way, is the one that leaves.
+        vi.stubGlobal("confirm", vi.fn(() => true));
+        backButton()?.click();
+        expect(setState).toHaveBeenCalledTimes(1);
+        expect(setState).toHaveBeenCalledWith("firstOptions");
+    });
+
+    it("keeps the way out whatever the server answers", async () => {
+        // The exit must not hang off any condition that can fail: this screen's other three ways out
+        // each depend on an answer that may never come, which is exactly how a first run got stuck.
+        const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
+        const answers: [ string, Partial<Stats> ][] = [
+            [ "no total, so no pull has started", { totalPullCount: null } ],
+            [ "a pull in flight", { totalPullCount: 12, outstandingPullCount: 4 } ],
+            [ "a pull that finished while setup is still running", { initialized: true } ],
+            [ "a sync error the server recorded", { lastSyncError: "E_NETWORK: down" } ]
+        ];
+
+        try {
+            for (const [ what, answer ] of answers) {
+                stats = { ...stuckFrame, ...answer };
+                const c = renderInto(<SyncInProgress device="server" setState={vi.fn()} />);
+                await flushEffects();
+
+                const button = c.querySelector<HTMLButtonElement>(".page.sync-in-progress button.back-button");
+                expect(button, `the way out is missing while there is ${what}`).not.toBeNull();
+                expect(button?.textContent).toContain("setup.button-back");
+                expect(button?.disabled).toBe(false);
+
+                render(null, c);
+                c.remove();
+            }
+        } finally {
+            reload.mockRestore();
+        }
+    });
+
+    it("still offers the way out when the server answers the empty object", async () => {
+        // `routes/api/sync.ts` answers `{}` while the options table does not exist, and the boundary
+        // contract says every field may be absent. Read carelessly, "nothing outstanding" plus "no
+        // total" looks like a pull that has finished; it must stay on the first step instead.
+        stats = {} as Stats;
+        const setState = vi.fn();
+        const c = renderInto(<SyncInProgress device="server" setState={setState} />);
+        await flushEffects();
+
+        expect(backButton()).not.toBeNull();
+        expect(c.querySelector(".page.sync-in-progress")).not.toBeNull();
+        expect(c.querySelector(".sync-steps .tn-card-section.active")?.textContent)
+            .toContain("setup.sync-step-connecting");
+        expect(c.textContent).not.toContain("NaN");
+        expect(setState).not.toHaveBeenCalled();
+    });
+});
+
+describe("what the progress screen says when the sync is not moving", () => {
+    /**
+     * The frame the user was stuck on: the server answers, and says no pull has ever started.
+     *
+     * The notice is a sentence and a retry, never a route: ADR 0002 rejected "time out into the
+     * failure screen", because a failure screen whose way back asks for a server address teaches a
+     * user who has no server address that the fault is theirs.
+     */
+    const stuckFrame: Stats = { outstandingPullCount: 0, totalPullCount: null, initialized: false, lastSyncError: null };
+
+    /** The note under the steps, found by the class the task row gives it (`sync-banner` is the mobile note). */
+    const notice = () => container.querySelector<HTMLElement>(".sync-notice");
+    const noticeText = () => notice()?.textContent ?? "";
+
+    function retryButton() {
+        return Array.from(container.querySelectorAll<HTMLButtonElement>(".sync-notice .btn"))
+            .find((button) => button.textContent?.includes("setup.button-retry"));
+    }
+
+    beforeEach(() => {
+        stats = stuckFrame;
+    });
+
+    it("says so, and offers a retry, without leaving the screen", async () => {
+        const setState = vi.fn();
+        renderInto(<SyncInProgress device="server" setState={setState} />);
+        await flushEffects();
+
+        // Half a second in, there is nothing to report: a slow first batch is not a fault.
+        expect(notice()).toBeNull();
+
+        await vi.advanceTimersByTimeAsync(20_000);
+
+        expect(noticeText()).toContain("setup.sync-notice-never-started");
+        expect(retryButton()).not.toBeUndefined();
+        // The shape ADR 0002 insists on: a sentence, and the screen stays exactly where it was.
+        expect(setState).not.toHaveBeenCalled();
+        expect(container.querySelector(".page.sync-in-progress")).not.toBeNull();
+        expect(container.querySelector(".page.sync-in-progress button.back-button")).not.toBeNull();
+    });
+
+    it("sends nothing by itself — only the retry button does", async () => {
+        const setState = vi.fn();
+        renderInto(<SyncInProgress device="server" setState={setState} />);
+        await flushEffects();
+        await vi.advanceTimersByTimeAsync(20_000);
+
+        // Auto-retry was rejected (ADR 0002, option C): it hides a real failure behind "retrying"
+        // and buys nothing, because this button is on screen and `sync/now` is serialized anyway.
+        expect(serverMock.post).not.toHaveBeenCalledWith("sync/now");
+
+        retryButton()?.click();
+
+        expect(serverMock.post).toHaveBeenCalledTimes(1);
+        expect(serverMock.post).toHaveBeenCalledWith("sync/now");
+        // Pressing retry is a request, not a screen change: the polled stats decide what comes next.
+        expect(setState).not.toHaveBeenCalled();
+    });
+
+    it("stays quiet while a large pull is still moving", async () => {
+        // A 9 GB plan on a slow link is exactly the sync this must never accuse: the numbers keep
+        // falling, so neither threshold may fire no matter how long the screen has been up.
+        let outstanding = 5000;
+        serverMock.get.mockImplementation(async (url: string) => {
+            if (url === "sync/stats") {
+                outstanding = Math.max(0, outstanding - 5);
+                return { totalPullCount: 5000, outstandingPullCount: outstanding, initialized: false, lastSyncError: null };
+            }
+            return {};
+        });
+
+        const setState = vi.fn();
+        renderInto(<SyncInProgress device="server" setState={setState} />);
+        await flushEffects();
+        await vi.advanceTimersByTimeAsync(6 * 60_000);
+
+        expect(outstanding).toBeLessThan(5000);
+        expect(notice()).toBeNull();
+        expect(setState).not.toHaveBeenCalled();
+    });
+
+    it("says the local service stopped answering, instead of going quiet", async () => {
+        // Today a failing poll and a poll that is still connecting look identical, and each failure
+        // is an unhandled rejection nobody sees. Both halves are asserted here.
+        const rejections: unknown[] = [];
+        const collect = (reason: unknown) => rejections.push(reason);
+        process.on("unhandledRejection", collect);
+
+        try {
+            serverMock.get.mockRejectedValue(new Error("the local service is down"));
+            const setState = vi.fn();
+            renderInto(<SyncInProgress device="server" setState={setState} />);
+            await flushEffects();
+            await vi.advanceTimersByTimeAsync(5_000);
+            // Let the event loop report anything nobody awaited; `process.nextTick` is not faked.
+            await new Promise((resolve) => process.nextTick(resolve));
+
+            expect(noticeText()).toContain("setup.sync-notice-no-answer");
+            expect(rejections).toEqual([]);
+            expect(container.querySelector(".page.sync-in-progress")).not.toBeNull();
+            expect(container.querySelector(".page.sync-in-progress button.back-button")).not.toBeNull();
+            expect(setState).not.toHaveBeenCalled();
+        } finally {
+            process.off("unhandledRejection", collect);
+        }
+    });
+});
+
 describe("SyncFailed", () => {
     it("shows the recorded error and a hint, and renderState wires the syncFailed case", async () => {
         stats = { ...stats, lastSyncError: "Request to PUT https://[redacted]/api/sync/update failed" };

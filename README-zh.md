@@ -54,7 +54,7 @@ node compatibility/build/verify-dist-manifest.mjs
 它最后打印三行可以在长日志里直接抄走的结果：包本身、那次运行留在输出目录里的签名 HAP、包的小写 sha256。包是**这一次运行**写下的——输出目录里上一次留下的 `.app` 不会被当成本次的产物。产物是 `build/outputs/release/Trilium_Harmony_web-release-signed.app`，它包住的那份 HAP 在 `entry/build/release/outputs/default/entry-default-signed.hap`。
 
 - **干净检出上要先跑一条命令。** `build-app.mjs` 不取上游源码、也不跑 `pnpm install`：那段账留在 `build-hap.mjs` 里。`web/` 下没有 `node_modules` 时，先跑一次 `node compatibility/build/build-hap.mjs`，之后才跑 `node compatibility/build/build-app.mjs`。不要把这两步抄进发布命令：两样都没有的检出会在打包那一步失败，并说明原因。
-- **`.app` 不能侧载。** 它是上传格式，不是安装格式：`hdc install` 会拒绝它，报 `code:9568320`（no signature file）。手机上装的是 `entry/build/default/outputs/default/entry-default-signed.hap`——`node compatibility/build/build-hap.mjs` 构建出来的调试 HAP，与 `.app` **不是同一次构建**，两者之间也没有摘要能绑在一起。
+- **`.app` 不能侧载。** 它是上传格式，不是安装格式：`hdc install` 会拒绝它，报 `code:9568320`（no signature file）。手机上装的是 `entry/build/default/outputs/default/entry-default-signed.hap`——`node compatibility/build/build-hap.mjs` 构建出来的调试 HAP，与 `.app` **不是同一次构建**，两者之间也没有摘要能绑在一起（`qa/gaps.md` G77）。
 - **本仓库为这次提交带的材料都在 `docs/store/`**：收费模式（`pricing.md`）、市场文案（`listing.md`）、截图清单与它点名的三张图（`screenshots.md`、`screenshots/`）、发布签名手册（`signing.md`）、AGPL 源码获取说明（`source-offer.md`）、隐私政策（`privacy-policy.html`），以及把它们排成顺序的提交清单（`submission-checklist.md`）。那份清单里还有四项只有你能勾掉——AGPL 源码地址、名称可用性已查、发布证书已就位、隐私政策发布到公开地址。这四项不是本仓库里的文件。
 
 ## 装到设备
@@ -63,7 +63,7 @@ node compatibility/build/verify-dist-manifest.mjs
 hdc install -r entry/build/default/outputs/default/entry-default-signed.hap
 ```
 
-这就是 `node compatibility/build/build-hap.mjs` 构建出来的调试 HAP——不是 `.app` 里面那份，也不是上传的那份文件，两者之间没有摘要能绑在一起；而 `.app` 本身永远装不到手机上。
+这就是 `node compatibility/build/build-hap.mjs` 构建出来的调试 HAP——不是 `.app` 里面那份，也不是上传的那份文件，两者之间没有摘要能绑在一起（`qa/gaps.md` G77）；而 `.app` 本身永远装不到手机上。
 
 `-r` 是就地替换。**不要**用 `hdc uninstall` 求一个干净起点：卸载会连应用自己的数据一起删掉——向导状态和笔记都在里面——之后在设备上量到的一切都是对着首启屏量的，不是对着树屏。
 
@@ -96,11 +96,71 @@ node compatibility/measure/measure-device.mjs
 
 量测前把设备的显示模式设为**深色**：三个颜色槽位是深色主题的读数（`#cccccc` / `#242424` / `#454545`），浅色设备上它们会红。它不会替你改设备的主题。
 
+## 测试
+
+默认套件——跑 `qa/**/*.test.mjs` 全部，不构建、不连设备：
+
+```sh
+bash qa/run-all.sh
+```
+
+同一条套件在 Windows 上跑（那边没有上面这个 shell）：
+
+```sh
+powershell -NoProfile -ExecutionPolicy Bypass -File qa/run-all.ps1
+```
+
+两份 runner 是同一套件的两个外壳：跑的是同一批用例，报的是同一组数。
+
+上游自己的客户端套件（仓库根没有 `package.json`；闭包 vendor 在 `web/` 下）：
+
+```sh
+cd web
+pnpm --filter client test
+```
+
+`pnpm typecheck` 在干净检出上就退 1，原因在闭包，不是打错字：它跑的是 `tsc --build`，读上游根
+`tsconfig.json` 的 21 条 references，其中几个 app 本仓库没有 vendor（website、desktop 的源码、build-docs、
+dump-db、edit-docs、db-compare、script-deployer、showcase），于是 `tsc` 先报 8 条 `TS6053`（那些没 vendor 的
+app），再报 11 个错，其中 8 个是 harmony 模块按扩展名 import 造成的。这两个文件里有一个是**我们的**、不是上游的：
+`web/tsconfig.typecheck.json` 是本 fork 的扁平 project（T-02，没有 references）。本构建把关的 typecheck 是
+`node compatibility/build/typecheck.mjs`，在仓库根跑。
+
+本机有 **10** 条上游客户端用例失败，而且它们不是一个种类（2026-12-02 用上面那条命令实测；`qa/gaps.md` G7 当时记的是六条，它那条「本仓库不改 client 源码」的前提，随着本 fork 自己的模块搬进这棵树已经不成立）。**五条**落在被测对象被本 fork 改过的 spec 里：src/print.spec.tsx 渲染的 src/print.tsx、src/widgets/buttons/global_menu.spec.tsx 渲染的 src/widgets/buttons/GlobalMenuItems.tsx 都是我们的。**一条**是关于**我们自己**样式表的事实：css_invalidation.spec.ts 会走遍 apps/client/src 下的每个 .css 并报出一条选择器 —— harmony/mobile-setup.css 里的 body.mobile.setup > .setup-outer-wrapper .setup-container .setup-option-card p:last-of-type —— 它的放行表里没有这一条，因为那个文件不是上游的。**四条与本仓库无关**：G7 已经记过的三条 ai_assistant_stream.spec.ts 语言包断言，以及 spreadsheet/locales.spec.ts（单独跑它自己那个文件时是过的，属 G7 说的满载超时那一类）。汇总行是 `Test Files 5 failed | 693 passed (698)`、`Tests 10 failed | 9176 passed (9186)`；这十条按 runner 的叫法逐条如下：
+
+- FAIL src/print.spec.tsx:108 > App > renders SingleNoteRenderer for a non-book note
+- FAIL src/print.spec.tsx:116 > App > renders CollectionRenderer for a book note and wires its callbacks
+- FAIL src/print.spec.tsx:160 > App > renders CollectionRenderer for a search note, whose results print as a list
+- FAIL src/stylesheets/css_invalidation.spec.ts:98 > Stylesheets > have no selector that restyles a whole container on an insert or a focus change
+- FAIL src/widgets/buttons/global_menu.spec.tsx:355 > GlobalMenu > moves what a phone rarely needs into Advanced, and leaves out what it cannot use
+- FAIL src/widgets/buttons/global_menu.spec.tsx:371 > GlobalMenu > opens a phone's menu on a strip of search and the history views, and pairs fullscreen with Zen mode
+- FAIL src/widgets/type_widgets/spreadsheet/locales.spec.ts:24 > UNIVER_LOCALES > can physically import every mapped locale (and the English fallback) across every preset
+- FAIL src/widgets/type_widgets/text/ai_assistant_stream.spec.ts:455 > buildAiAssistantQuickActions > offers the enabled content languages, naming each in itself but to the model in English
+- FAIL src/widgets/type_widgets/text/ai_assistant_stream.spec.ts:486 > buildAiAssistantQuickActions > falls back to the original six when no content language is enabled
+- FAIL src/widgets/type_widgets/text/ai_assistant_stream.spec.ts:565 > buildAiAssistantQuickActions > sends the replacements to the result view and leaves the edits to the diff
+
+跑这个套件之前**先构建一次**：`node compatibility/build/build-hap.mjs`。有几条用例读构建产物，在从未构建过的检出上是红的（`qa/M0/case-01`，以及 `qa/gaps.md` G31 里那几条打包/清单用例）。
+
+构建过的检出上，默认套件是全绿的；唯一例外既不是构建问题也不是产品问题：`qa/T-32/m5-regression.test.mjs` 要读上一轮作业的 `docs/evidence/M5/`（那一轮封存的 M5 回归记录），那份证据不在本仓库里（`qa/gaps.md` G24 与 G43；M0 那轮 PRD 把这条用例记为当时唯一一条已知红，即 C-3）。没有那个文档家的机器上，它会因为找不到证据而红，并打印出所有尝试过的路径；有的机器上，它抄的三个快照数（`manifest-files`、`bundle-files-actual`、`manifest-sha256`）只记录、只打印，不与当天构建判等（G24：清单摘要是「一次构建一个数」）。
+
+## 证据
+
+设备证据**进这个仓库**，在 `docs/evidence/M0/` 下：
+
+- `measure.json` —— 读数、按 token 表判出的红绿，以及这次量测对应的清单；
+- `measure-raw.txt` —— 读数背后的设备日志行，按闭集白名单过滤（诊断行不进）；
+- `device-test.json` —— `aa test` 那几次运行，以及对产物解包扫出来的东西；
+- `rebuild.txt` —— 连着两次构建的输出，复读者可以自己比两个清单摘要。
+
+除 `measure-raw.txt` 之外，每一份都以抬头开头：产生它的 `command`、时间（`at`）与 `git` 提交（`measure.json` 还记着它是对着哪份清单量的）；`measure-raw.txt` 只有过滤后的行本身，没有抬头。需要证据的用例在文件缺失时**红**，并打印试过的每一条路径；它不许 skip，因为「没有证据」与「证据说不合格」必须长得不一样。
+
 ## 目录
 
 - `compatibility/` —— 构建与它周围的校核：打包流水线与它写出的清单（`build/`）、token 表（`spec/tokens.json`）、设备量测命令（`measure/`）。出包用的页面源码在 `web/`，我们自己的页面侧那一层在 `web/apps/client/src/harmony/` —— 模块与样式直接进 bundle 的模块图，加载顺序只写在 `boot.ts` 一处。两个旧机制都已经没了（T-10a）：既没有补丁表，也没有注入的 `<script>`/`<link>` 标签 —— 它们原来装的东西现在是上面那一层的源码。
 - `entry/` —— 鸿蒙入口模块（ArkTS 宿主、网页桥）。
 - `entry/src/ohosTest/` —— 设备测试模块（`aa test` 跑它）。
+- `qa/` —— QA 用例与两份 runner（POSIX shell 用 `qa/run-all.sh`，PowerShell 用 `qa/run-all.ps1`）；`qa/gaps.md` 记着这一轮测不到的东西和原因。
+- `docs/evidence/M0/` —— 上面那些设备证据。
 - `docs/store/` —— 上架材料：市场文案、截图清单、发布签名手册、AGPL 源码获取说明、隐私政策与提交清单。其中 `privacy-policy.html` 由页面自己的正文生成：`node compatibility/build/build-store-docs.mjs`。
 - `web/` —— 上游那棵树，随仓库 vendor 进来（T-01），所以检出即可构建、不用另外下载。它只作为构建输入，从不编辑。
 

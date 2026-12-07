@@ -40,12 +40,25 @@
 
    The row's three internal sizes are the desktop tree's, not this screen's (T-03): the icon is drawn
    at `1.2em` inside a `1em` box (`stylesheets/tree.css:159-166`), the handle is a `1.5em` chevron
-   (`:71`), and the row's spacing is the desktop's two gaps - 5 vp after the handle (`:76`) and 7 vp
-   before the title (`:18`) - rather than one `gap` for all three. The em values are deliberately not
-   px: a box of `1em` is measured against the element's own font size, so it is the icon's 1.2em
-   square only while the two stay together. */
+   (`:71`), and the row's spacing is two margins rather than one `gap` for all three. Those two gaps
+   were the desktop's - 5 vp after the handle (`:76`) and 7 vp before the title (`:18`). Job
+   `tree-row-alignment` (T-01, 2026-12-07) took them apart: the title's 7 is the desktop's again, and
+   the gap after the handle is 0 here, because the phone's row is laid out from the reference shot in
+   CRD 0001 F6 - the collapse key at the row's leading edge, a leaf row taking no key width at all,
+   and the whole line 2 vp further in than the row's own box so it starts on the selected box's edge.
+   The arithmetic of where each of the three starts is written on `.tn-tree-toggle`. The em values are
+   deliberately not px: a box of `1em` is measured against the element's own font size, so it is the
+   icon's 1.2em square only while the two stay together.
+
+   `--order-key-dead` is the one value here that is a typed px, and the reason is that same rule: it is
+   half of `44 - 24` and it is used in a margin ON the handle, where `--order-chevron`'s `1.5em` would
+   resolve against the handle's own font size (the glyph's 24 vp) and come out as 36 - a 12 vp error
+   that reads as "the icon is twelve pixels too far right" on the device and as nothing at all in this
+   file. `qa/tree-row-alignment/T-01/case-01` re-derives it as `(44 - 24) / 2` so the two cannot drift
+   apart without a red. */
 body.mobile {
     --order-gutter: 12px;
+    --order-search-margin: 8px;
     --order-card-radius: 12px;
     --order-card-gap: 8px;
     --order-card-end-gap: 12px;
@@ -53,10 +66,13 @@ body.mobile {
     --order-row-end: 8px;
     --order-row-radius: 6px;
     --order-root-inset: 18px;
-    --order-toggle-end: 5px;
+    --order-toggle-end: 0px;
     --order-title-start: 7px;
     --order-icon: 1.2em;
     --order-chevron: 1.5em;
+    --order-key-dead: 10px;
+    --order-key-nudge: 11px;
+    --order-content-nudge: 2px;
     --order-indicator: 14px;
     --order-pane: var(--left-pane-background-color, var(--main-background-color));
     --order-icon-color: var(--left-pane-icon-color, currentColor);
@@ -108,7 +124,13 @@ body.mobile #mobile-rest-container > #mobile-sidebar-wrapper {
 
 /* The search header: one field, 44 vp, the magnifier on the leading edge where a field's icon
  * belongs, and the theme's own translucent fill rather than a solid block. The 10 / 8 block padding
- * and the field's 2 / 8 margin around the magnifier are hand-tuned to the glyph and stay literals. */
+ * and the field's 2 / 8 margin around the magnifier are hand-tuned to the glyph and stay literals.
+ *
+ * The page gutter here is still `--order-gutter` (12), because the section label below reads the same
+ * name and must keep 12. The field's own 20 vp inset (job `tree-row-alignment` T-01, CRD 0001 F1) is
+ * that 12 plus the 8 vp `margin-inline` on the box: 12 + 8 = 20 on each side, so the search box's
+ * outer edge sits on the selected row's box (18 + its 2 vp inset = 20). Keeping the extra 8 on the
+ * box rather than in the padding is what lets the label stay where it was. */
 body.mobile #mobile-sidebar-wrapper .quick-search {
     padding-block: 10px 8px;
     padding-inline: var(--order-gutter);
@@ -116,6 +138,7 @@ body.mobile #mobile-sidebar-wrapper .quick-search {
 
 body.mobile #mobile-sidebar-wrapper .quick-search .quick-search-box {
     flex-direction: row;
+    margin-inline: var(--order-search-margin);
     min-height: var(--order-touch);
     border-width: var(--order-hairline);
     border-color: color-mix(in srgb, var(--main-border-color) 60%, transparent);
@@ -191,10 +214,12 @@ body.mobile .tn-tree-rows {
 
 /* One row is one note, and the tree's root is a row like any other. The row body is the tap target
    that opens the note; the handle at its start is a second target of its own. The row's inline
-   rhythm is the desktop's two margins, not a `gap` (T-03): 5 vp after the handle and 7 vp before the
-   title, each declared on the element that owns it, and 8 vp after the last mark. One `gap` could
-   only give the handle, the icon and the title the same distance, which is not what the desktop
-   draws - and it was the last thing in this rule that made the title's x depend on its neighbours.
+   rhythm is two margins, not a `gap` (T-03): one after the handle and one before the title, each
+   declared on the element that owns it, and 8 vp after the last mark. One `gap` could only give the
+   handle, the icon and the title the same distance, which is not what the desktop draws - and it was
+   the last thing in this rule that made the title's x depend on its neighbours. Job
+   `tree-row-alignment` (T-01) sets both of those margins to 0 in the block, so the row is tighter
+   than the desktop's 5 / 7; the handle rule below carries the arithmetic.
 
    `position: relative` and `isolation: isolate` are a pair with the selected row's `::before`
    (ADR 0004): the row is the box's containing block, and the isolation context keeps the box's
@@ -213,14 +238,23 @@ body.mobile .tn-tree-row {
     text-align: start;
 }
 
-/* The tree's place on the pane: 18 vp in from the pane's leading edge, and the two block gaps
-   around the list - 8 vp between the bookmarks card and this one, 12 vp from the list's end. The 18
-   is the desktop's own arithmetic, not a taste: 6 vp around `div.tree` (`theme-next/shell.css:478-481`)
-   plus the root row's own 12 (`:499-501`), so a row on the phone starts where the desktop starts it.
+/* The tree's place on the pane: `--order-root-inset` in from BOTH inline edges, and the two block
+   gaps around the list - 8 vp between the bookmarks card and this one, 12 vp from the list's end. The
+   18 is the desktop's own arithmetic, not a taste: 6 vp around `div.tree` (`theme-next/shell.css:
+   478-481`) plus the root row's own 12 (`:499-501`), so a row on the phone starts where the desktop
+   starts it.
+
+   Both edges, since job `tree-row-alignment` T-01 (CRD 0001 F4): the selected row's box is drawn 2 vp
+   inside the row (ADR 0004), so 18 + 2 = the search box's own 20 - and the same sum from the pane's
+   other side puts the box's right edge 20 vp from the right, exactly where the search box ends. One
+   number closes both edges, which is the whole point of the correction: before it the list ran to the
+   pane's edge on the trailing side while the search box stopped 20 vp short.
+
    This is the whole of the tree's own box now - no margin on the inline axis, no radius, no surface:
    the pane behind it is the surface. */
 body.mobile #mobile-sidebar-wrapper .tn-tree-rows {
     padding-inline-start: var(--order-root-inset);
+    padding-inline-end: var(--order-root-inset);
     margin-block: var(--order-card-gap) var(--order-card-end-gap);
 }
 
@@ -244,6 +278,63 @@ body.mobile .tn-tree-row.is-active::before {
     box-shadow: var(--order-selected-shadow);
 }
 
+/* A selected row that carries a note colour sits on a tint of that colour, not on the pane's grey
+   (job `note-colour-in-tree`, T-02).
+
+   The desktop gives a tinted node a `--custom-bg-color` of its own - `hsl(var(--custom-color-hue),
+   20%, 33%, .4)` in dark (`theme-next-dark.css:421-429`) and `hsl(..., 37%, 89%, 1)` in light
+   (`theme-next-light.css:407-415`) - but those rules hang off `#left-pane .fancytree-node.tinted`,
+   `.nested-note-list-item.use-note-color` and one card selector, and the phone's `.tn-tree-row`
+   matches none of them. So the phone derives its own tint, without knowing which theme it is in.
+
+   One `color-mix` does it: a tenth of the note's colour into the pane's own colour. On the dark pane
+   (`#1f1f1f`) that is a darkened tint - about `#352726` for the demo note - and on the light one
+   (`#f2f2f2`) a lightened one, about `#f1e2e2`: the two "淡色底" the desktop paints, out of the same
+   declaration. The share is 10 % and not more because the note's colour is also the icon's: on the
+   light tinted box a deeper mix drops it under the 3:1 non-text line (12 % is 2.94, 10 % is 3.02).
+   The second operand is the pane alias this file already owns (`--order-pane`), so the tint lands
+   exactly on the surface the box is drawn on; `transparent` or the note colour itself would be the
+   heavy fill DoD 2 refuses.
+
+   The title on this box keeps `--order-selected-text` (the rule above, with T-01's
+   `:not(.is-active)`): against these tints the selected text is 16.72:1 in light and 10.72:1 in dark,
+   while the note's own colour is 3.02:1 and 5.11:1. The light half cannot carry the coloured title at
+   any lighter tint - the note's colour is only 3.80:1 even against pure white - and one declaration
+   without a theme branch has to satisfy both halves. Those ratios are recomputed from the two theme
+   files and the note's measured variants by
+   `qa/note-colour-in-tree/T-02/case-01-icon-and-tinted-selection.test.mjs`. */
+body.mobile .tn-tree-row.use-note-color.is-active::before {
+    background-color: color-mix(in srgb, var(--custom-color, var(--light-theme-custom-color, var(--main-text-color))) 10%, var(--left-pane-background-color, var(--main-background-color)));
+}
+
+/* The selected row's title keeps the note's colour, mixed towards the selected text colour just far
+   enough to stay readable on the tinted box above (job `note-colour-in-tree`, T-03).
+
+   T-02 left the selected title on `--order-selected-text`: the note's colour reached only 3.02:1 on
+   the light tinted box. That was readable but it was no longer the note's colour, and the user asked
+   for the colour back. The mix is the way back - the note's own colour at 75 %, the pane's selected
+   text colour for the rest.
+
+   One expression, both themes, no branch, because `--order-selected-text` is itself the theme's answer
+   to "which text colour is readable here": `black` in light (`theme-next-light.css:143`), so the 75 %
+   share darkens the red to about `#AD3A3A`, which is 4.86:1 on the tinted box `#F1E2E2`; `#dfdfdf`
+   in dark (`theme-next-dark.css:159`), so the same share lifts it to about `#F78784`, which is 5.96:1
+   on `#352726`. The share is set by the tighter half: at 78 % light still clears 4.5:1 at 4.61:1 and
+   80 % drops to 4.40:1, so 75 % keeps a margin on both sides. The arithmetic lives in
+   `qa/note-colour-in-tree/T-03/case-01-selected-keeps-its-colour.test.mjs`, which recomputes it from
+   the two theme files and the note's measured variants.
+
+   The colour is declared on the *row*, not on the title, and the title inherits it: this file keeps
+   exactly one rule painting a colour on a title (T-01's `:not(.is-active)` rule), so a second title
+   rule would be a second home for the same text and would have to be kept in step with the first. The
+   only other thing inheriting is the clone/share mark group, which on a selected coloured row now
+   takes the note's colour with the title - the same "this row is that note" reading the icon and the
+   tint already give it. An unselected row is untouched: T-01's rule still paints the pure
+   `--custom-color` chain. */
+body.mobile .tn-tree-row.use-note-color.is-active {
+    color: color-mix(in srgb, var(--custom-color, var(--light-theme-custom-color, var(--main-text-color))) 75%, var(--order-selected-text));
+}
+
 body.mobile .tn-tree-row.is-archived {
     opacity: 0.6;
 }
@@ -263,9 +354,37 @@ body.mobile .tn-tree-row:focus-visible {
 }
 
 /* The expand/collapse handle, rendered only for a note that has children. A leaf row keeps an empty
-   box of the same width, so the titles of one level line up with each other. The glyph is the
-   desktop's own chevron size (`stylesheets/tree.css:71`), its 5 vp trailing margin is the desktop's
-   (`:76`), and its opacity is the desktop's `.65` (`theme-next/shell.css:581-584`).
+   box of the same width, so a long title has the same room on both kinds of row. The glyph is the
+   desktop's own chevron size (`stylesheets/tree.css:71`), its opacity is the desktop's `.65`
+   (`theme-next/shell.css:581-584`), and its trailing margin is `--order-toggle-end` (0 since job
+   `tree-row-alignment` T-01 - the desktop's 5 vp is not this screen's rhythm any more).
+
+   **The collapse key sits at the row's leading edge, and only a row with children has one.** That is
+   the layout of the reference shot in CRD 0001 F6: the key's 24 vp glyph box on the row's leading
+   edge, the icon right after it, the title 7 vp after the icon - and a leaf row, which draws no key,
+   starts its icon where the key's box ended. The box itself is the token's 44 vp (T-05 case-02, T-33,
+   T-34 keep the fingertip target): its 24 vp glyph is centred in it, so 10 vp on each side is empty,
+   and that dead space (`--order-key-dead`) is pulled back out of the line with the two margins below.
+   The 2 vp added to the leading one is `--order-selected-inset`: it puts the key's glyph box - and,
+   through the icon's own leading margin, a leaf row's icon - on the selected box's edge rather than
+   2 vp inside it. `--order-key-nudge` is trailing padding, so it narrows the box's content by that
+   much and the centred chevron moves half of it towards the row's edge: the slot, the icon and the
+   title keep their x, and only the visible gap between the chevron's ink and the icon's grows: 11 vp
+   of padding moves the glyph 5.5, which is the reference shot's ~13.4 vp against the 8 vp this rule
+   drew before it (CRD 0001 F7), measured ink edge to ink edge on the device.
+
+   Where the three start, level 1, as job `tree-row-alignment` T-01 ruled it (DoD 2, CRD 0001 F6):
+
+       18    --order-root-inset      the row's box - and the selected box's, which is 2 vp inside it
+     +  2    --order-content-nudge    the line's own leading offset; the box above does not move with it
+       22   the key's box starts here (22 - 10 of dead space = 12 -> glyph box 32 .. 56)
+       56   the icon box              1em at --order-icon 1.2em, body font 16 -> 56 .. 75.2
+     +  7   --order-title-start
+       82.2 the title                 (root, one row up: icon 46, title 72.2 - it keeps the slot too,
+                                        so every level differs by exactly one indent step)
+
+   ...which is 1.2 vp from the magnifier's leading ink edge, measured at 38.7 on the device - inside
+   the 1.5 vp the correction allows. One indent step (`--tn-tree-indent-step`, 10) moves all three.
 
    There is no expanded/collapsed opacity any more (T-03). The desktop lifts the chevron to 1 on
    *hover*, and a tree that is open is not hovered: `aria-expanded` is still the state's truth in the
@@ -278,22 +397,28 @@ body.mobile .tn-tree-toggle {
     flex: 0 0 var(--tn-tree-toggle-size);
     min-width: var(--tn-tree-toggle-size);
     min-height: var(--tn-tree-toggle-size);
-    padding: 0;
+    padding: 0 var(--order-key-nudge) 0 0;
     border: 0;
     background-color: transparent;
     color: var(--main-text-color);
     font-size: var(--order-chevron);
     line-height: 1;
-    margin-inline-end: var(--order-toggle-end);
+    margin-inline-start: calc(var(--order-selected-inset) + var(--order-content-nudge) - var(--order-key-dead));
+    margin-inline-end: calc(var(--order-toggle-end) - var(--order-key-dead) - var(--order-selected-inset) - var(--order-content-nudge));
     opacity: 0.65;
 }
 
-/* The leaf row's placeholder box: the same width, and the same trailing 5 vp, so a row without a
-   handle still starts its icon where the row above it starts its own. */
+/* The leaf row's empty box: a leaf draws no chevron, but it keeps the key's 24 vp slot all the same
+   (CRD 0001 F7). Leaving the slot out is what made a child note's icon land LEFT of its parent's -
+   "hanging outside the tree" - because the indent (10 vp) is smaller than the key's slot. So this box
+   carries the key's own two margins and its box width, and the two rules reserve the same 24 vp. The
+   `flex` declaration keeps reading `--tn-tree-toggle-size` because the spec table names it
+   (`tokens-spec` v8 §4 row 5, `qa/T-04/case-21` and `case-22`). */
 body.mobile .tn-tree-toggle-spacer {
     display: inline-block;
     flex: 0 0 var(--tn-tree-toggle-size);
-    margin-inline-end: var(--order-toggle-end);
+    margin-inline-start: calc(var(--order-selected-inset) + var(--order-content-nudge) - var(--order-key-dead));
+    margin-inline-end: calc(var(--order-toggle-end) - var(--order-key-dead) - var(--order-selected-inset) - var(--order-content-nudge));
 }
 
 /* The icon sits in a fixed box, and that box is what makes the titles of one depth start on one x
@@ -301,9 +426,23 @@ body.mobile .tn-tree-toggle-spacer {
    `--order-icon: 1.2em` the box is a 1.2em square - exactly the desktop's `width: 1em` in front of
    `font-size: 1.2em` (`stylesheets/tree.css:159-166`). Before this the box was as wide as whichever
    glyph the note happened to carry, so a folder, a note and a table pushed their titles to three
-   different x. `display: flex` plus both centrings puts the glyph in the middle of its square, and
-   the colour is the desktop's `--left-pane-icon-color` (aliased in the block, ADR 0005). The em box
-   is one of HLD §9's allowed non-px values: 1em is a *relative* length on purpose. */
+   different x. `display: flex` plus both centrings puts the glyph in the middle of its square. The em
+   box is one of HLD §9's allowed non-px values: 1em is a *relative* length on purpose.
+
+   The colour is one declaration for both kinds of row (job `note-colour-in-tree`, T-02). On a row
+   that carries a note's colour, `--custom-color` is the theme's own hop, so the icon takes the note's
+   colour - the desktop's rule for a tinted node has the same shape, `:is(#left-pane,
+   .tree-popup-sidebar) .fancytree-custom-icon { color: var(--custom-color, var(--left-pane-icon-color)) }`
+   (`theme-next/shell.css:594-596`) - and on a row without a label neither name is defined, so the
+   declaration falls through to `--order-icon-color`, the theme's glyph colour the phone has always
+   drawn. That is why the icon keeps *one* rule, as
+   `qa/tree-desktop-parity/T-03/case-01-row-anatomy` requires: a second rule for coloured rows would be
+   a second home for the same glyph, and the unlabelled value stays byte-identical.
+
+   It is not restricted to unselected rows: the desktop keeps a tinted node's icon coloured in both
+   states, and on the selected box below the note colour is 3.02:1 in light and 5.11:1 in dark, above
+   the 3:1 non-text line. The chain is the title's, with the glyph's own base colour as its last resort
+   instead of the text colour. */
 body.mobile .tn-tree-row-icon {
     display: flex;
     align-items: center;
@@ -312,12 +451,16 @@ body.mobile .tn-tree-row-icon {
     inline-size: 1em;
     block-size: 1em;
     font-size: var(--order-icon);
-    color: var(--order-icon-color);
+    color: var(--custom-color, var(--light-theme-custom-color, var(--order-icon-color)));
+    margin-inline-start: calc(var(--order-selected-inset) + var(--order-content-nudge));
 }
 
 /* A title that is too long is an ellipsis rather than a second line: the row height must not depend
-   on how long a title happens to be. Its 7 vp leading margin is the desktop's, declared here rather
-   than as a row `gap` so it is measured from the icon's fixed box (T-03, `stylesheets/tree.css:18`).
+   on how long a title happens to be. Its leading margin is `--order-title-start`, declared here
+   rather than as a row `gap` so it is measured from the icon's fixed box (T-03,
+   `stylesheets/tree.css:18`). That margin was the desktop's 7 vp until job `tree-row-alignment`
+   (T-01): it is 0 here now, because the phone's tree runs 22 vp tighter than the desktop's column
+   (the arithmetic is on the handle rule) and the user chose that on 2026-12-07.
 
    The title takes its own text's width instead of the row's leftover (`flex-grow` 0): the clone and
    share marks that follow it in `.mobile-navigator-title-group` sit right after the name, the way the
@@ -334,6 +477,45 @@ body.mobile .tn-tree-title {
     margin-inline-start: var(--order-title-start);
 }
 
+/* The note's own colour on the phone's title (job `note-colour-in-tree`, T-01).
+
+   A `color` label is not a colour written on the element. `FNote.getColorClass()`
+   (`entities/fnote.ts:569`) hands the label to `cssClassManager.createClassForColor()`
+   (`services/css_class_manager.ts:21-50`), which returns `.use-note-color` plus a per-label
+   `.color-<hex>` class and injects, once per label, a `<style>` rule holding four custom properties
+   and nothing else: `--original-custom-color`, `--light-theme-custom-color`,
+   `--dark-theme-custom-color` (the lightness-clamped pair around `theme-next/base.css:123,126`) and
+   `--custom-color-hue`. The row carries that string - the renderer puts `note.getColorClass()` in its
+   `className` (`mobile_widgets/MobileNoteNavigator.tsx:408`) - and only a rule that reads one of the
+   four paints anything. On the desktop that rule is the theme's own
+   `.use-note-color { --custom-color: … }` (`theme-next-dark.css:472-474`), behind
+   `#left-pane .fancytree-node.tinted` (`:421`). This file draws the phone's row itself, so nothing
+   here read them: every title fell to `.tn-tree-row`'s `--main-text-color`, and a library of coloured
+   notes looked like one colour - the user's report of 2026-12-08, `演示笔记本` red on the desktop and
+   white here.
+
+   `--custom-color` is the theme's own hop, and it is what keeps this declaration out of the theme
+   question: the dark sheet sets it to `--dark-theme-custom-color` on `.use-note-color`; the light
+   sheet has no generic rule of that kind (its `--custom-color` belongs to the desktop's `.tinted` row
+   and the two card selectors, `theme-next-light.css:407-410`), so the first fallback -
+   `--light-theme-custom-color`, which the injected class declares on every coloured row - is what
+   light paints. Dark theme: the hop wins. Light theme: the fallback. One declaration, two values, and
+   the theme decides which; a light sheet that later adds the hop changes nothing here.
+
+   Selected rows are left out on purpose (`:not(.is-active)`). The selected box's fill is
+   `--left-pane-item-selected-background` - white in light, `#ffffff25` over the pane's `#1f1f1f`
+   (about `#404040`) in dark - and a note colour at the clamp's own edge (L 60 in light, L 65 in dark)
+   is 3.17:1 and 3.86:1 against those two fills. In CIELAB, L fixes the luminance, so every hue at that
+   edge has that same ratio: no note colour clears 4.5:1 on the selected box. The selected row
+   therefore keeps `--order-selected-text`, which it painted before this job as well (21:1 light,
+   7.78:1 dark), and deselecting the note brings its colour back. The two ratios are recomputed from
+   the theme files and the clamp values by
+   `qa/note-colour-in-tree/T-01/case-01-note-colour-reaches-the-row.test.mjs`, so a theme that moves
+   its clamp moves that case with it. */
+body.mobile .tn-tree-row.use-note-color:not(.is-active) .tn-tree-title {
+    color: var(--custom-color, var(--light-theme-custom-color, var(--main-text-color)));
+}
+
 /* Indent: one class per step, 10px a level, twenty levels (0 ... 19). The depth is a class and not an
    inline style, so what a level looks like stays in this file. The root row is depth 0.
 
@@ -348,11 +530,19 @@ body.mobile .tn-tree-title {
    The ladder runs to level 19 as of T-05 of the same pass, and the `⋯` mark that used to stand in for
    everything deeper is gone. The desktop never caps the indent and never marks "deeper":
    `theme-next/shell.css:494-496` gives every nested `ul` its 10px, however deep, and neither
-   `stylesheets/tree.css` nor that file draws a marker. Nineteen is this screen's limit for a different
-   reason - the room left for a title: 360 - 18 (the root's inset) - 19 x 10 - 75 (handle, gaps, icon)
-   - 38 (row end and the marks) = 39 vp, one character and the ellipsis; one level further is 29 vp
-   (HLD §7, ADR 0003). A row deeper than 19 shares the top rung instead of growing a twenty-first,
-   because a class name is the step times a level and there are finitely many of them. */
+   `stylesheets/tree.css` nor that file draws a marker. Nineteen was this screen's limit for a
+   different reason - the room left for a title: 360 - 18 (the root's inset) - 19 x 10 - 75 (handle,
+   gaps, icon) - 38 (row end and the marks) = 39 vp, one character and the ellipsis; one level
+   further was 29 vp (HLD §7, ADR 0003).
+
+   Job `tree-row-alignment` (T-01) moved the row's furniture from 75 to 53.2 vp without re-cutting the
+   ladder: with the handle pulled 10 vp left and both gaps at 0, a title starts at 71.2 vp at level 0,
+   so the top rung now leaves 360 - 71.2 - 19 x 10 - 38 = 60.8 vp rather than 39. The ladder still
+   stops at 19, because how deep it may go is a decision of its own: a title column this wide would
+   justify more rungs, and that has not been re-justified anywhere yet (`qa/tree-desktop-parity/T-05/
+   case-01` still derives its 39 / 29 from the old furniture). A row deeper than 19 shares the top
+   rung instead of growing a twenty-first, because a class name is the step times a level and there
+   are finitely many of them. */
 body.mobile .tn-indent-0 {
     padding-inline-start: calc(var(--tn-tree-indent-step) * 0);
 }
@@ -465,6 +655,32 @@ body.mobile .tn-tree-loading .bx-spin {
 body.mobile .mobile-navigator-indicator {
     font-size: var(--order-indicator);
     opacity: 0.5;
+}
+
+/* On a row that carries a note colour, the clone and share marks sit on the title's colour - the note's
+   own colour when the row is idle, T-03's 75 % mix when it is selected (job `note-colour-in-tree`, T-05).
+
+   The desktop does exactly that, by inheritance: `.fancytree-node { color: var(--custom-color, inherit) }`
+   (`stylesheets/tree.css:44`) paints the whole node, `.note-indicator-icon` (`tree.css:184-200`) declares
+   no `color` of its own, and the selected state keeps `var(--custom-color)` too
+   (`theme-next/shell.css:503-507`). The user's desktop screenshot - green title, green marks, green box -
+   is that node colour reaching the title and the marks alike, in both states. This phone's selected
+   *title* is T-03's contrast mix rather than the pure colour; the marks follow the title, so they take
+   the same mix.
+
+   The marks still carry their own colour from the vendored sheet (`color: var(--muted-text-color, ...)`,
+   `widgets/mobile_widgets/MobileNoteNavigator.css:208-216`), and that is what an *uncoloured* row keeps:
+   both rules below require `.use-note-color`, so nothing outside a coloured row moves.
+
+   Two declarations because the title has two colours - the idle one is T-01's chain, the selected one is
+   T-03's mix - and each reads the same string the title reads, so one edit cannot move half a row. The
+   selected rule is the more specific of the two, so it wins where both match. */
+body.mobile .tn-tree-row.use-note-color .mobile-navigator-indicator {
+    color: var(--custom-color, var(--light-theme-custom-color, var(--main-text-color)));
+}
+
+body.mobile .tn-tree-row.use-note-color.is-active .mobile-navigator-indicator {
+    color: color-mix(in srgb, var(--custom-color, var(--light-theme-custom-color, var(--main-text-color))) 75%, var(--order-selected-text));
 }
 
 /* No RTL block lives here any more. The two mirrors this file used to carry (the rail's background

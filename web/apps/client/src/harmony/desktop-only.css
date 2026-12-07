@@ -8,9 +8,13 @@
  * The panel takes no pointer events: it stands over the page for four seconds after a tap, and a box that
  * swallowed the next tap would be a worse answer than the error it replaces.
  *
- * The colours come from `tokens.css` where a token exists, with the value written beside it as a
- * fallback, exactly as `about.css` does: a token renamed upstream would otherwise leave an unreadable
- * panel instead of a slightly off one.
+ * The colours are the page's own roles first - `--main-background-color`, `--main-text-color`,
+ * `--main-border-color` - with the launch-time token second and the literal last, exactly the chain
+ * `about.css` writes. The page role is the one that follows the theme: a `--tn-color-*` token alone
+ * comes from `tokens.css`, which is generated at launch and which no theme flips, so the panel would be
+ * a dark slab on a light page and the page's own value on a dark one. The token and the literal are
+ * what a host that defines no theme variable still reads, so the panel stays readable instead of
+ * colourless.
  */
 
 .tn-desktop-only {
@@ -21,10 +25,10 @@
     box-sizing: border-box;
     max-width: min(88vw, 520px);
     padding: 12px 16px;
-    border: 1px solid var(--tn-color-border, #454545);
+    border: 1px solid var(--main-border-color, var(--tn-color-border, #454545));
     border-radius: 10px;
-    background: var(--tn-color-background, #242424);
-    color: var(--tn-color-text, #cccccc);
+    background: var(--main-background-color, var(--tn-color-background, #242424));
+    color: var(--main-text-color, var(--tn-color-text, #cccccc));
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
     font-family: system-ui, -apple-system, "HarmonyOS Sans SC", "Noto Sans CJK SC", sans-serif;
     font-size: 15px;

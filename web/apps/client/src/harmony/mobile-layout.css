@@ -81,14 +81,14 @@ body.mobile {
     body.mobile #mobile-bottom-bar {
         padding-bottom: var(--mobile-bottom-offset);
         border-top: 1px solid var(--main-border-color);
-        /* The page's own background, not the launcher pane's. With the reserve gone the user still saw a
-           band under the icon row, and the two were two colours: this bar painted
-           `--launcher-pane-horiz-background-color` (`#282828` in the dark theme) while the window it now
-           sits directly on paints `--main-background-color` (`#242424`), so the one step between them read
-           as a strip that was still there. The pane token keeps its other readers upstream
-           (`--launcher-pane-background-color`, `--active-tab-background-color`), so only this rule changes
-           (CRD 0012 / ADR 0027). */
-        background-color: var(--main-background-color);
+        /* The left pane's background (CRD 0001 F7, 2026-12-07), the one the tree screen paints its own
+           chrome with, so moving from the tree to a note keeps one tone at the top and the bottom of the
+           phone. It was `--launcher-pane-horiz-background-color` (`#282828` in dark) before CRD 0012 /
+           ADR 0027, which changed it to the page's `--main-background-color` (`#242424`) because that
+           one step read as a band under the icon row; the user has now chosen the left pane colour for
+           both bars, at `#1F1F1F` in dark and `#F2F2F2` in light, and the note's own surface above the
+           bar is darker than it, so the junction is a deliberate step rather than a leftover strip. */
+        background-color: var(--left-pane-background-color);
 
         /* The bar's two size variables, at the values upstream's `theme-next/base.css` ships: the pane's
            height and each button's width and height with `!important`, computed from this pair, so a
@@ -122,13 +122,77 @@ body.mobile {
     }
 
     /* Note screen title bar. 52px holds a 44px target with room above and below it, and the fill
-       marks where the chrome ends so a scrolling note does not run into the buttons. */
+       marks where the chrome ends so a scrolling note does not run into the buttons. These are the
+       values a tablet keeps: there the tab bar across the top pays for the status bar in portrait,
+       and a wide layout never reads this rule at all (it is inside the 991px query).
+
+       The fill is the left pane's background (job `title-row-tone` T-01, CRD 0001 F7, 2026-12-07): the
+       same tone the tree screen paints its chrome with, so crossing from the tree to a note does not
+       change the colour of the band at the top of the phone (#1F1F1F in dark, #F2F2F2 in light). It was
+       `--accented-background-color` first (#555 in dark, one long grey band that the transparent
+       status-bar strip above carried to the top of the screen), then the card tone (about #333), then
+       the page's own colour, which the user replaced with this. The status-bar strip keeps following
+       this row's fill - that is why it stays one piece with the bar. Nothing else in this rule moves. */
     body.mobile #detail-container .title-row {
         height: 52px;
         min-height: 52px;
         padding-inline: 4px;
-        background-color: var(--accented-background-color);
+        background-color: var(--left-pane-background-color);
         border-bottom: 1px solid var(--main-border-color);
+    }
+
+    /* On the stacked phone this row PAYS for the status bar strip (job `status-bar-immersive`,
+       ADR 0001). The root no longer reserves it, so the strip is this row's own top padding, and it
+       therefore shows this row's own fill - which is `--main-background-color`, the page colour, so the
+       strip and the bar are one colour and the "状态栏背景底色单独切割" the store review refused stays
+       closed. The note itself is the other fill: `#detail-container` takes `--card-background-color`
+       (about #333 in dark, #F2F2F2 in light), so on the note screen the chrome is the page's colour and
+       the note floats on it - the swap the user asked for (2026-12-07, CRD 0001 F1/F4).
+
+       The gate is `:not(.tablet)`, the class the layout puts on `body` as `isTreeStacked()`'s
+       complement (`layouts/MobileLayout.tsx`): on a tablet the tab bar above the panes already stands
+       under the status bar, and a second payment here would be a 42vp gap.
+
+       The box has to grow by the inset: the row is border-box (Bootstrap's reboot), so `height: 52px`
+       plus 42px of padding would leave a 9px content box and centre the 44px targets outside the
+       row's own fill. `height: auto` with `min-height: calc(52px + inset)` keeps the 52px band (44 +
+       4 above + 4 below) on top of the strip, so nothing below this row moves and the buttons keep
+       their room. The inset appears twice on purpose - once as the payment, once inside the floor. */
+    body.mobile:not(.tablet) #detail-container .title-row {
+        padding-top: max(var(--safe-area-inset-top, env(safe-area-inset-top)), 0px);
+        height: auto;
+        min-height: calc(52px + max(var(--safe-area-inset-top, env(safe-area-inset-top)), 0px));
+    }
+
+    /* The tree screen's top block pays for the same strip, on the same phone gate, and it pays from
+       THIS sheet rather than from `mobile-tree.css` where its `--order-pane` fill lives: that
+       stylesheet's own contract refuses the engine's inset function anywhere inside it
+       (`qa/tree-screen-layout/T-05/case-01` and `qa/T-34/tree-chrome` both do), and they are right to,
+       since an inset must come from the host's injected variable - while an inset read in this file is
+       always written with that function only as the variable's fallback (the rule the header above
+       states). The pane keeps painting itself in `mobile-tree.css`; this adds only the room above the
+       search field, so the status bar strip is the pane's own colour from the clock down to the last
+       row. */
+    body.mobile:not(.tablet) #mobile-rest-container > #mobile-sidebar-wrapper {
+        padding-top: max(var(--safe-area-inset-top, env(safe-area-inset-top)), 0px);
+    }
+
+    /* The note's own surface, and the other half of the swap CRD 0001 F4 made: the title row and the
+       status strip above it take the page colour, and the note itself takes the card tone thinned to
+       72% (CRD 0001 F5). `#detail-container` paints nothing of its own today, so this adds a fill where
+       the page used to show through; it sets no size and no padding, and the title row inside it still
+       paints its own page-coloured fill over this one inside its box.
+
+       Why not the card colour straight: `--card-background-color` is 7% white over the page in the dark
+       theme, which lands on 51 (#333) - the tone of the first attempt; the user then asked for 47
+       (#2F2F2F) and finally for 42 (#2A2A2A). So the same colour is mixed to 39% of itself over
+       whatever is behind it: 7.06% x 0.39 = 2.75% white, 36 + 219 x 0.0275 = 42 in dark. In the light
+       theme the same expression lands on 250 (#FAFAFA) rather than the 242 (#F2F2F2) the card colour
+       gave - closer to white, reported to the user before this landed and accepted, not a defect this
+       rule is trying to hide. `transparent` in `color-mix` keeps that arithmetic true over any fill
+       behind it, which a pre-mixed literal could not. Nothing else on this screen changes. */
+    body.mobile #detail-container {
+        background-color: color-mix(in srgb, var(--card-background-color) 39%, transparent);
     }
 
     /* Its three buttons - back to the tree, the note panel, the note menu - are drawn at the theme's
@@ -182,19 +246,39 @@ body.mobile {
         padding-inline: 8px 12px;
     }
 
-    /* Safe areas, the top and the two sides. They are `#root-widget`'s padding, restated here so this
-       file names them in one place and a theme that resets the root's padding cannot put the page under
-       the status bar or a rounded corner. The bottom is deliberately not here: it is the bar's own
-       offset, set above (28vp of gesture strip since CRD 0015).
-       Since task T-23 the window is full screen and reserves no edge, so these three are the page's
-       own - the top one is the 42vp under the clock, injected by `host/Insets.ets` from
-       `getWindowAvoidArea` and never a constant in the shadow of the status bar.
-       `max(..., 0px)` keeps an engine that reports a negative inset from pulling the page off the
-       screen. */
+    /* Safe areas, the two sides only. They are `#root-widget`'s padding, restated here so this file
+       names them in one place and a theme that resets the root's padding cannot put the page under a
+       rounded corner. The bottom is deliberately not here: it is the bar's own offset, set above
+       (28vp of gesture strip since CRD 0015).
+       The TOP is deliberately not here either, since job `status-bar-immersive` (ADR 0001): a padding
+       on the root paints no fill of its own, so the strip it reserved showed the page's
+       `--main-background-color` while the block immediately below painted `--accented-background-color`
+       (note screen) or `--order-pane` (tree screen) - two bands with a hard edge between them, in both
+       themes. On the stacked phone the strip is now each screen's own top block's padding - the two
+       `:not(.tablet)` rules above, `.title-row` and `#mobile-sidebar-wrapper` - so it is the same
+       colour as that block. Nothing moves on a tablet: the tab bar across the top pays for the strip
+       in portrait (`MobileLayout.css`), and a wide layout never read this rule anyway. A `padding-top`
+       that arrives here again reserves the strip twice, so it stays out of this rule.
+       Since task T-23 the window is full screen and reserves no edge, so the sides are the page's own,
+       and the inset values are injected by `host/Insets.ets` from `getWindowAvoidArea` - never a
+       constant in the shadow of the status bar. `max(..., 0px)` keeps an engine that reports a
+       negative inset from pulling the page off the screen. */
     body.mobile #root-widget {
-        padding-top: max(var(--safe-area-inset-top, env(safe-area-inset-top)), 0px);
         padding-left: max(var(--safe-area-inset-left, env(safe-area-inset-left)), 0px);
         padding-right: max(var(--safe-area-inset-right, env(safe-area-inset-right)), 0px);
+    }
+
+    /* And the phone's root really has to PAY NOTHING for the strip, which takes a rule of its own:
+       upstream's `stylesheets/style.css` carries the same reservation on the same selector
+       (`body.mobile #root-widget { padding-top: var(--safe-area-inset-top, env(safe-area-inset-top)) }`,
+       line 143 there), and that sheet is loaded after this one - so deleting our copy alone changes
+       nothing on the device and the strip was reserved twice (measured: the note title row started at
+       y=126 with its own 42vp on top of it, i.e. 84vp of chrome instead of 42). One more class is what
+       wins here, and `:not(.tablet)` is the gate the two paying blocks above use, so the tablet keeps
+       exactly the reservation it had: upstream's rule on a wide layout, the tab bar's own padding in
+       portrait (`MobileLayout.css`). */
+    body.mobile:not(.tablet) #root-widget {
+        padding-top: 0;
     }
 }
 

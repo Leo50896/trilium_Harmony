@@ -50,17 +50,44 @@ describe("bootstrap_utils (real DB)", () => {
         expect(typeof items.iconPackCss).toBe("string");
     });
 
-    it("flags syncInProgress for a not-yet-initialized DB only when the schema already exists", () => {
+    // NOTE: this spec needs a real database, and the design of job `first-run-sync-hang` records it
+    // stopping at `Error: Crypto not initialized.` on this machine (HLD §2.3). That job's DoD says
+    // in so many words that this file is not its criterion either way: the machine-run check on this
+    // decision is `node qa/first-run-sync-hang/T-02/case-01-resume-needs-a-server.test.mjs`, which
+    // needs no database at all. What follows is the regression net for whoever can run it, kept in
+    // step with the Node case rather than in place of it.
+    it("flags syncInProgress only for a schema a configured sync server was behind", () => {
         const schemaSpy = vi.spyOn(sqlInit, "schemaExists");
+        const realGetOptionOrNull = options.getOptionOrNull;
+        let syncServerHost: string | null = null;
+        const hostSpy = vi.spyOn(options, "getOptionOrNull").mockImplementation((name) =>
+            (name === "syncServerHost" ? syncServerHost : realGetOptionOrNull(name)));
         try {
-            // Schema present but DB not initialized = a sync that was interrupted → resume it.
             schemaSpy.mockReturnValue(true);
+
+            // Schema present, DB not initialized and a sync server this instance was told about:
+            // that is a sync which was started and interrupted → resume it.
+            syncServerHost = "http://192.168.1.5:8080";
             expect(getSharedBootstrapItems(ASSET_PATH, false).syncInProgress).toBe(true);
 
+            // The same schema with no server address. `saveSyncSeed()` (the desktop pushing a
+            // database to another instance) writes this very schema and leaves the address empty
+            // when it was given none, so there is no sync here to resume → start from the top.
+            for (const noServer of [ "", null ]) {
+                syncServerHost = noServer;
+                expect(getSharedBootstrapItems(ASSET_PATH, false).syncInProgress).toBe(false);
+            }
+
+            // `"disabled"` turns sync off even for an instance whose config file names a server.
+            syncServerHost = "disabled";
+            expect(getSharedBootstrapItems(ASSET_PATH, false).syncInProgress).toBe(false);
+
             // No schema yet = a fresh install → start the setup wizard from the top.
+            syncServerHost = "http://192.168.1.5:8080";
             schemaSpy.mockReturnValue(false);
             expect(getSharedBootstrapItems(ASSET_PATH, false).syncInProgress).toBe(false);
         } finally {
+            hostSpy.mockRestore();
             schemaSpy.mockRestore();
         }
     });

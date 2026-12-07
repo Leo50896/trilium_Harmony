@@ -12,7 +12,7 @@ build reads and the tree a review diffs are one thing.
 that move when `web/` moves are, today:
 
     packed-files 3061
-    packed-bytes 120937319
+    packed-bytes 120963772
 
 **They are comparable with nothing but this checkout's own manifest.** The overlay layer was deleted in
 T-10a and its 22 files no longer exist, so every earlier figure counts files this tree does not have:
@@ -37,7 +37,7 @@ T-05 moved it by +971 B: the indent ladder went from six rungs to twenty, so `mo
 fourteen `.tn-indent-N` rules (60 ... 190), lost the `⋯` marker's one rule, and `MobileNoteNavigator.tsx`
 lost the `deepMarker` function and its `<span>` while `indentPx`'s clamp moved from five to the ladder's
 top - a net addition, because fourteen short rules are more text than the one rule and the one span
-they replaced; both the stylesheet and the component are minified into the bundle, so the +971 B is a measured total, not a source-byte count.
+they replaced; both the stylesheet and the component are minified into the bundle, so the +683 B is a measured total, not a source-byte count.
 T-06 moved it by +53 B: the `tree.indent-step` note in `compatibility/spec/tokens.json` still said the
 ladder was six rungs after T-05 made it twenty, and that file is packed byte for byte. The note is the
 only product text T-06 changes - the close-out's own reading found nothing else to move, and no stylesheet
@@ -65,6 +65,41 @@ version went `1.0.3` -> `1.0.4`, the same width, so four bundle files changed th
 also their chunk names: `src/about-*`, `src/main-*`, `src/print-export-*`) while `packed-files` and
 `packed-bytes` came out at the pair above. A manifest with a new sha256 and this same pair is that build,
 not a stale manifest.
+The 2026-12-07 `status-bar-immersive` T-01 build moved it by +350 B, from `3061 / 120937319` to
+`3061 / 120937669`: `harmony/mobile-layout.css` gained three rules in each theme - the note screen's
+title row now pays for the status bar strip out of its own top padding, the tree pane pays for the same
+strip on the same phone gate, and a phone-only rule zeroes `#root-widget`'s own reservation, which
+upstream's `stylesheets/style.css` also sets on that selector and which would otherwise pay for the strip
+a second time. The move is the status bar strip leaving the root and becoming the two screens' own top
+blocks' padding (ADR 0001), so the strip is the same colour as the block under it; the comments that
+explain it in the source are not packed, and the sheet is minified into the bundle, so the +350 B is a
+measured total of the added selectors and declarations, not a source-byte count.
+The 2026-12-07 `tree-row-alignment` T-01 build moved it by +683 B, from `3061 / 120937669` to
+`3061 / 120938352`: `harmony/mobile-tree.css` is the only product file that task touches, and it moved
+the tree's two left edges and the handle's place in the line. The search field's box takes an 8 vp
+`margin-inline` (`--order-search-margin`) on top of the page gutter, so the field and the tree's
+selected row share both of their edges (20 and 20 from either side); the tree's rows gained a trailing
+inset on the same `--order-root-inset` the leading one reads; the collapse handle is ordered to the
+row's trailing end (`order: 1` on the handle and on the leaf's empty box) instead of taking 44 vp of
+leading width; and the desktop's two gaps - 5 vp after the handle and 7 vp before the title - are 0
+here, so a level-1 title starts 37.2 vp from the pane instead of 93.2. The sheet is minified into the
+bundle and its comments are not packed, so the +971 B is a measured total of the declarations that
+changed, not a source-byte count. The layout went through five shapes inside that one task - the key
+at the row's end, then the reference shot's key-first rows with a leaf taking no key width, then that
+leaf keeping the key's slot, then a trailing padding on the key, a 2 vp offset on the content, and the row's own trailing padding on the collapse key
+line - and this pair is the last build's. The earlier pairs of the same day (`120937902`, `120937795`,
+`120937962`, `120937979`, `120938302`, `120938303`, `120938343`, `120938480`, `120938640`, `120938622`, `120938700`) are intermediate builds and are not
+targets to get back to.
+The 2026-12-07 `title-row-tone` T-01 build moved it by +119 B, from `3061 / 120938352` to
+`3061 / 120938471`: `harmony/mobile-layout.css` is the only product file that task touches, and three
+declarations changed over four rounds of the user's own numbers. The note screen's `.title-row` and
+`#mobile-bottom-bar` both take `--left-pane-background-color` (the tone the tree screen paints its chrome
+with, #1F1F1F in dark and #F2F2F2 in light, so the phone's top and bottom now agree with the tree), and
+`body.mobile #detail-container`, which painted nothing at all before, paints the note's own surface as
+`color-mix(in srgb, var(--card-background-color) 39%, transparent)` - 42 in dark, 250 in light. No size,
+padding or border moved. The card colour reaches that surface through `color-mix`, so the arithmetic
+survives a theme change; the comments that record every number the user tried are not packed, so this is
+a measured total of those three declarations and the minifier's output around them.
 
 ## What is in it, and why the boundary is where it is
 
@@ -115,3 +150,51 @@ The app icon products (`AppScope/resources/base/media/{foreground,startIcon,app_
 `docs/store/icon-{1024,216}.png`) are **derived** from `web/apps/desktop/electron-forge/app-icon/png/1024x1024.png`
 by `node compatibility/build/build-icons.mjs`. Regenerating them is expected whenever that art moves,
 not drift: `build-icons.mjs --check` is what says whether they were.
+
+The 2026-12-07 `title-row-tone` T-01 pass moved it by +37 B, from `3061 / 120938424` to
+`3061 / 120938461`: `.title-row` now paints `--main-background-color` and `#detail-container` paints the
+card tone thinned to 39% over the page (`color-mix`), so the note screen's chrome and its paper are two
+different fills. The comment that explains the split is not packed; the two declarations are.
+
+The 2026-12-08 `theme-system` pass moved it by +31 B, from `3061 / 120938471` to `3061 / 120938502`:
+`desktop-only.css` reads the page role first (T-01) and `about.css` drops the rgba wash from the package
+card (T-02), so both stylesheets lose their hard-coded colours. The comments that explain the roles are
+not packed; the declarations are.
+
+The 2026-12-08 `first-run-sync-hang` pass moved it by +24 286 B, from `3061 / 120938502` to
+`3061 / 120962788`: the first-run "sync in progress" screen got a way out that is always there, the
+server stopped calling a half-built database a resumed sync, and the screen learned to say that
+nothing has arrived. Three files carry it, all of them source in `web/` and all of them packed:
+`apps/client/src/setup.tsx` (the `onBack` that asks before leaving, the notice under the progress
+steps and the `try`/`catch` around the poll that counts failed answers), the new
+`apps/client/src/services/sync_progress.ts` (the step machine moved out of `setup.tsx`, plus the
+three thresholds the notice is decided by) and the new
+`packages/trilium-core/src/services/sync_resume.ts` (the criterion `syncInProgress` now delegates
+to). The three tasks are separable here only because each one's build was read: T-01's was +6 946 B,
+T-03's +17 382 B more, and this close-out's -42 B - the last one is the reworded comment above
+`syncInProgress` in `bootstrap_utils.ts`, which is smaller than the sentence it replaced and which
+the bundled server chunk carries as text, so a comment in that file is not free either. The host
+shell's `entry/src/main/ets/pages/Index.ets` moved in the same pass and is NOT part of this pair: it
+compiles into the ArkTS bytecode, so it changes the HAP and leaves `rawfile/standalone/` alone.
+
+The 2026-12-08 `note-colour-in-tree` pass moved it by +152 B, from `3061 / 120962788` to
+`3061 / 120962940`: `mobile-tree.css` learned to paint the note's own colour label on the row's
+title, which is the first rule there that reads the injected `--custom-color` variables. The comment
+that explains the cascade is not packed; the declaration is.
+
+The 2026-12-08 `note-colour-in-tree` T-02 pass moved it by +289 B, from `3061 / 120962940` to
+`3061 / 120963229`: the row icon reads the note's colour chain, and a selected coloured row mixes that
+colour into its fill. Two declarations and their comments; only the declarations are packed.
+
+The 2026-12-08 `note-colour-in-tree` T-03 pass moved it by +183 B, from `3061 / 120963229` to
+`3061 / 120963412`: a selected coloured row now paints its own colour mixed toward the selected text
+colour, so the one row being looked at is no longer the one row without its label colour.
+
+The 2026-12-08 `note-colour-in-tree` T-04 pass moved it by +111 B, from `3061 / 120963412` to
+`3061 / 120963523`: the two marks in a selected coloured row take the selected text colour, so that one
+row reads as one row. (They never inherited the note colour - upstream paints them muted - so this is a
+consistency fix, not a fix of an inheritance bug.)
+
+The 2026-12-08 `note-colour-in-tree` T-05 pass moved it by +249 B, from `3061 / 120963523` to
+`3061 / 120963772`: the two marks in a coloured row take the title's own colour in both states, which is
+what the desktop gets for free by painting one colour per row and letting the mark inherit it.

@@ -48,9 +48,18 @@
     border-bottom: 1px solid var(--main-border-color, var(--tn-color-border, #454545));
 }
 
-/* The card's own border, so it separates on a light theme where a 10% grey wash is nearly invisible. */
+/* Package name, version and licence as one object: a card, because three facts about the build are a
+   block of their own rather than three paragraphs of the page. The card's own border is what makes it
+   read as one on both themes - the page and the card are the same white on the light theme, so ADR 0003
+   gives that separation to this 1px line and not to a fill. The 10% grey wash that used to sit under it
+   was withdrawn for the same reason: it was a colour literal, and every colour here comes from the theme. */
 .tn-about .tn-about-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 14px;
     border: 1px solid var(--main-border-color, var(--tn-color-border, #454545));
+    border-radius: 10px;
 }
 
 .tn-about .tn-about-app-name {
@@ -65,17 +74,6 @@
 }
 
 /* Package name, version, licence: label on the left, value on the right. */
-/* Package name, version and licence as one object: a card, because three facts about the build are a
-   block of their own rather than three paragraphs of the page. */
-.tn-about .tn-about-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px 14px;
-    border-radius: 10px;
-    background: rgba(127, 127, 127, 0.10);
-}
-
 .tn-about .tn-about-row {
     display: flex;
     gap: 12px;

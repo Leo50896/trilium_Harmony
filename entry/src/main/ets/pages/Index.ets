@@ -12,6 +12,7 @@ import { PrintEngine, printDocUrl } from '../host/kit/PrintEngine';
 import { FAILURE_HOLD_MS, LOADING_MAX_MS, MIN_VISIBLE_MS, PrintLoading } from '../host/kit/PrintLoading';
 import { PrivacyGate, PrivacyPolicy, PrivacySection } from '../host/PrivacyGate';
 import { backgroundFor } from '../core/bootstrap-theme';
+import { BOUND_WAIT, boundDecision, rearmBoundAfterGate } from '../core/splash-bound';
 
 /**
  * How long the splash takes to fade once the product page has finished loading (task T-16).
@@ -531,9 +532,7 @@ struct Index {
         // first row must not be able to leave this layer covering the screen for the whole session.
         // Armed here and not in the render pass, because the render pass may run again for a state
         // change and the bound belongs to the launch of the splash, not to a rebuild of it.
-        this.splashBoundTimer = setTimeout((): void => {
-            this.dismissSplash(SPLASH_REASON_BOUND);
-        }, SPLASH_BOUND_MS);
+        this.armSplashBound();
 
         // T-19: the hand-over moment is the page's FIRST NOTE ROW, not the end of its load. `onPageEnd`
         // fires about 300 ms in, when the document is parsed and the tree is still empty; the row is
@@ -642,6 +641,46 @@ struct Index {
         // already picks the branch, and T-02's guard forbids this file from branching on it again
         // on top of that. This colour follows the same authority, so the pair cannot disagree.
         return $r('sys.color.font_primary');
+    }
+
+    /**
+     * Arms the launch's 8 s upper bound (task T-19; the arming moved here in task T-01 of job
+     * `first-boot-splash-hang`, because the bound can now be armed twice in one launch).
+     *
+     * Twice and not more: `aboutToAppear` arms it for the page's own phase, and `agreeToPolicy` arms it
+     * again only when the gate was the thing that refused the first one. The timer's id lives in
+     * `splashBoundTimer` and `-1` means "none armed", which is the whole of the bookkeeping -
+     * `aboutToDisappear` clears it, `dismissSplash` clears it, and {@link onSplashBound} spends it.
+     */
+    private armSplashBound(): void {
+        this.splashBoundTimer = setTimeout((): void => {
+            this.onSplashBound();
+        }, SPLASH_BOUND_MS);
+    }
+
+    /**
+     * The 8 s bound came due: hand the decision to `core/splash-bound` (task T-01 of job
+     * `first-boot-splash-hang`).
+     *
+     * The defect this replaces: the timer called `dismissSplash` directly, `dismissSplash` refused
+     * while the privacy gate was up, and the one-shot timer was SPENT on that refusal. If the reader
+     * then stayed on the policy past those 8 s, the page started with no trigger left - the first-boot
+     * path renders no `.tn-tree-row`, so `first-tree-row` never came either - and the splash stayed for
+     * the session (`qa/first-boot-splash-hang/T-01/`).
+     *
+     * So the refusal and the deadline are separated: `-1` here says only that THIS timer has run, and
+     * `BOUND_WAIT` says the launch is still owed one - `agreeToPolicy` arms a new one the moment the
+     * gate comes down. `dismissSplash` keeps its own `consentNeeded` guard regardless: this method is a
+     * caller, and that guard is the invariant.
+     */
+    private onSplashBound(): void {
+        // The timer has fired: it is spent whatever this method decides, and `-1` is what says so.
+        this.splashBoundTimer = -1;
+        if (boundDecision(this.splashVisible, this.consentNeeded) === BOUND_WAIT) {
+            console.info('[SPLASH] bound held by the consent gate');
+            return;
+        }
+        this.dismissSplash(SPLASH_REASON_BOUND);
     }
 
     /**
@@ -981,6 +1020,12 @@ struct Index {
         PrivacyGate.instance().rememberAgreement(context, policy.version).then((): void => {
             this.consentNeeded = false;
             this.consentKnown = true;
+            // T-01 of job `first-boot-splash-hang`: the gate is down, so a launch whose bound was
+            // refused behind it is owed a new one of the same length. Without this line the refusal
+            // above would still be the end of the deadline, and the fix would be a comment.
+            if (rearmBoundAfterGate(this.splashVisible, this.splashBoundTimer >= 0)) {
+                this.armSplashBound();
+            }
             // The one place the page is allowed to start for the first time.
             this.releaseAttachIfPermitted();
         });
@@ -1069,6 +1114,47 @@ struct Index {
                         console.info('[PROBE] controller attached');
                     })
                     .onShowFileSelector((event) => FileSelector.instance().handle(event))
+                    // The page's own `window.confirm(...)` (PRD correction, 2026-12-08).
+                    //
+                    // A dialog this shell did not have: ArkWeb draws none of its own and, when the
+                    // app registers no handler, answers every `confirm()` with `false`. That made
+                    // the wizard's confirmations silent no-ops on the phone - pressing "back" on the
+                    // sync-in-progress screen did nothing, and "start over" (`setup_mode.ts`) never
+                    // ran its own erasure. One handler fixes the class, rather than one page growing
+                    // a second confirmation of its own.
+                    //
+                    // The words are the page's: `event.message` is already in the language the user
+                    // picked in the wizard, and the shell has no catalogue to translate with. Only
+                    // the two labels are the shell's.
+                    //
+                    // Answering through the `JsResult` is not bookkeeping: the render process is
+                    // blocked from the moment `confirm()` is called until `handleConfirm()` or
+                    // `handleCancel()` runs, so the dismissal routes (no tap-outside close, and the
+                    // back key's `cancel`) answer too. `AlertDialog.show` rather than
+                    // `UIContext.showAlertDialog`, which arrived in API 18 while this app still
+                    // declares 5.0.5(17) as the version it must run on.
+                    .onConfirm((event: OnConfirmEvent) => {
+                        AlertDialog.show({
+                            message: event.message,
+                            autoCancel: false,
+                            primaryButton: {
+                                value: 'OK',
+                                action: () => {
+                                    event.result.handleConfirm();
+                                }
+                            },
+                            secondaryButton: {
+                                value: 'Cancel',
+                                action: () => {
+                                    event.result.handleCancel();
+                                }
+                            },
+                            cancel: () => {
+                                event.result.handleCancel();
+                            }
+                        });
+                        return true;
+                    })
                     .onLoadIntercept((event) => {
                         const url: string = event !== undefined && event.data !== undefined
                             ? event.data.getRequestUrl() : '';

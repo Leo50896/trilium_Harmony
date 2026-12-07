@@ -47,7 +47,7 @@ export const APP_META = {
      */
     appNameEn: 'Trilium 笔记',
     /** `AppScope/app.json5` → `versionName`. */
-    version: '1.0.4',
+    version: '1.0.5',
     /** `AppScope/app.json5` → `bundleName`. */
     packageName: 'com.leo50896.triliumnotes',
     /** The SPDX identifier ADR 0016 §5 pins for this line. */

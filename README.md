@@ -184,7 +184,8 @@ wraps is `entry/build/release/outputs/default/entry-default-signed.hap`.
   format: `hdc install` refuses it with `code:9568320` ("no signature file"). What
   a phone installs is `entry/build/default/outputs/default/entry-default-signed.hap` —
   the debug build `node compatibility/build/build-hap.mjs` writes; it is not the
-  same build as the package, and nothing binds the two files by digest.
+  same build as the package, and nothing binds the two files by digest
+  (`qa/gaps.md` G77).
 - **The material this repository carries for the submission is in `docs/store/`**:
   the pricing model (`pricing.md`), the listing copy (`listing.md`), the
   screenshot list and the three shots it names (`screenshots.md`,
@@ -203,7 +204,7 @@ hdc install -r entry/build/default/outputs/default/entry-default-signed.hap
 
 That is the debug HAP `node compatibility/build/build-hap.mjs` writes — not the
 HAP inside the `.app`, and not the file that is uploaded; nothing binds the two
-by digest, and a phone never installs the `.app` itself.
+by digest (`qa/gaps.md` G77), and a phone never installs the `.app` itself.
 
 `-r` replaces the app in place. Never `hdc uninstall` to get a clean start: an
 uninstall takes the app's own data with it — the wizard state and the notes —
@@ -263,6 +264,105 @@ Set the device's display mode to **dark** before measuring: the three colour slo
 are dark-theme readings (`#cccccc` / `#242424` / `#454545`), so a light-themed
 device turns them red. Nothing changes the device's theme for you.
 
+## Tests
+
+The default suite — every `qa/**/*.test.mjs`, no build, no device:
+
+```sh
+bash qa/run-all.sh
+```
+
+The same suite on Windows, where that shell is not installed:
+
+```sh
+powershell -NoProfile -ExecutionPolicy Bypass -File qa/run-all.ps1
+```
+
+The two runners are one suite in two shells: they run the same cases and report
+the same counts.
+
+Upstream's own client suite (the repository root has no `package.json`; the
+closure is vendored under `web/`):
+
+```sh
+cd web
+pnpm --filter client test
+```
+
+`pnpm typecheck` exits 1 on a clean checkout, and the reason is the closure, not
+a typo: it runs `tsc --build` over upstream's root `tsconfig.json`, whose 21
+references include apps this repository does not vendor (the website, the desktop
+sources, build-docs, dump-db, edit-docs, db-compare, script-deployer and
+showcase), so `tsc` reports eight `TS6053` lines for the projects this closure
+does not vendor, and eleven more errors after them — eight of the eleven are the
+harmony modules' extension-ful imports. One of the two
+files here is ours, not upstream's: `web/tsconfig.typecheck.json` is this fork's
+flat project (T-02, no references). The typecheck this build gates on is
+`node compatibility/build/typecheck.mjs`, run from the repository root.
+
+**Ten** upstream client cases fail on this checkout, and they are not one kind
+(measured 2026-12-02 with the command above; `qa/gaps.md` G7 recorded six, and its
+premise — that this repository changes no client source — stopped being true when
+the fork's own modules moved into the tree). Five sit in specs whose subject this
+fork changed: src/print.spec.tsx renders src/print.tsx, and
+src/widgets/buttons/global_menu.spec.tsx renders the items
+src/widgets/buttons/GlobalMenuItems.tsx provides. One is a finding about our own
+stylesheet: css_invalidation.spec.ts walks every .css file under apps/client/src
+and flags one selector — body.mobile.setup > .setup-outer-wrapper
+.setup-container .setup-option-card p:last-of-type in harmony/mobile-setup.css —
+which its allow-list has no entry for, because that file is not upstream's. Four
+are not ours: the three ai_assistant_stream.spec.ts language-pack assertions G7
+already recorded, and spreadsheet/locales.spec.ts, which passes when its own file
+is run alone (G7's load-only class). The summary line is
+`Test Files 5 failed | 693 passed (698)`, `Tests 10 failed | 9176 passed (9186)`,
+and the ten, as the runner names them:
+
+- FAIL src/print.spec.tsx:108 > App > renders SingleNoteRenderer for a non-book note
+- FAIL src/print.spec.tsx:116 > App > renders CollectionRenderer for a book note and wires its callbacks
+- FAIL src/print.spec.tsx:160 > App > renders CollectionRenderer for a search note, whose results print as a list
+- FAIL src/stylesheets/css_invalidation.spec.ts:98 > Stylesheets > have no selector that restyles a whole container on an insert or a focus change
+- FAIL src/widgets/buttons/global_menu.spec.tsx:355 > GlobalMenu > moves what a phone rarely needs into Advanced, and leaves out what it cannot use
+- FAIL src/widgets/buttons/global_menu.spec.tsx:371 > GlobalMenu > opens a phone's menu on a strip of search and the history views, and pairs fullscreen with Zen mode
+- FAIL src/widgets/type_widgets/spreadsheet/locales.spec.ts:24 > UNIVER_LOCALES > can physically import every mapped locale (and the English fallback) across every preset
+- FAIL src/widgets/type_widgets/text/ai_assistant_stream.spec.ts:455 > buildAiAssistantQuickActions > offers the enabled content languages, naming each in itself but to the model in English
+- FAIL src/widgets/type_widgets/text/ai_assistant_stream.spec.ts:486 > buildAiAssistantQuickActions > falls back to the original six when no content language is enabled
+- FAIL src/widgets/type_widgets/text/ai_assistant_stream.spec.ts:565 > buildAiAssistantQuickActions > sends the replacements to the result view and leaves the edits to the diff
+
+Build once before running the default suite: `node compatibility/build/build-hap.mjs`.
+Some cases read the build output and are red on a checkout that has never been built
+(`qa/M0/case-01`, and the pack and manifest cases listed in `qa/gaps.md` G31).
+
+On a built checkout the default suite is green, with one exception that is neither a
+build nor a product problem: `qa/T-32/m5-regression.test.mjs` reads the previous
+job's `docs/evidence/M5/` — its sealed M5 regression record — which is not in this
+repository (`qa/gaps.md` G24 and G43; the M0 job's PRD records this case as its one
+known red, as C-3). Where that docs home is absent the case is
+red for the missing evidence and prints every path it tried; where it is present,
+the three snapshot numbers it quotes (`manifest-files`, `bundle-files-actual`,
+`manifest-sha256`) are recorded and printed, never compared with today's build — a
+manifest summary is one build's snapshot (G24).
+
+## Evidence
+
+Device evidence is committed **in this repository**, under `docs/evidence/M0/`:
+
+- `measure.json` — the readings, their verdicts against the token table, and the
+  manifest the bundle was built from;
+- `measure-raw.txt` — the device-log lines behind those readings, filtered to a
+  closed whitelist (diagnostic lines stay out);
+- `device-test.json` — the `aa test` runs, and what the artifact scan found
+  inside the HAP;
+- `rebuild.txt` — two builds, back to back, so a reader can compare the manifest
+  digests.
+
+Every one of them except `measure-raw.txt` opens with a header carrying the
+`command` that produced it, the time (`at`) and the `git` commit
+(`measure.json` also records the manifest it was measured against);
+`measure-raw.txt` is the filtered lines alone, with no header. A case that needs
+evidence turns **red** when a file is missing and prints every path it tried; it
+never skips, because "no evidence" and "the evidence says it is wrong" have to
+look different.
+
 ## Layout
 
 - `compatibility/` — the build and the checks around it: the packing pipeline and
@@ -276,6 +376,10 @@ device turns them red. Nothing changes the device's theme for you.
   is source in that layer now.
 - `entry/` — the HarmonyOS entry module (ArkTS host, web bridge).
 - `entry/src/ohosTest/` — the device test module (`aa test` runs it).
+- `qa/` — the QA cases and the two runners (`qa/run-all.sh` for a POSIX shell,
+  `qa/run-all.ps1` for PowerShell); `qa/gaps.md` lists what the crew could
+  not verify and why.
+- `docs/evidence/M0/` — the device evidence described above.
 - `docs/store/` — the AppGallery material: listing copy, screenshot list, signing
   manual, the AGPL source offer, the privacy policy and the submission
   checklist. `privacy-policy.html` is generated from the page's own text by

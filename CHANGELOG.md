@@ -2,10 +2,38 @@
 
 All user-visible changes, newest first. `1.0.0` is the first release prepared for AppGallery; `1.0.3` is the build that carries offline
 drafting, conflict copies and the print-preview fix; `1.0.4` is the build that brings the desktop-parity tree, the
-bookmarks sheet and system print/export. It ships as a release-signed `.app`, the store's own package format.
+bookmarks sheet and system print/export; `1.0.5` is the build whose status strip is each screen's
+own top bar and whose first-run cover leaves however long the privacy policy was read. It ships as a release-signed `.app`, the store's own package format.
 A phone never installs that file; it installs the HAP built beside it.
 
 Version numbers in this file are the app's own `versionName`; repository tags are not releases.
+
+## 1.0.5 — 2026-12-07
+
+This build is made by `node compatibility/build/build-app.mjs`, which prints the release-signed
+`.app` (and the HAP beside it, the file a phone installs). The app is called **Trilium 笔记** in
+every system language, and it reports version `1.0.5` (`versionCode 4`).
+
+It fixes the two things a person meets before the first note.
+
+- **The strip under the clock is the top bar's own colour.** It used to be the page's background, so the
+  note screen showed a dark band above its lighter title row and the tree screen had a band of its own
+  shade above the search field. Each screen's top bar now reserves that strip itself, so the two are one
+  colour, in the light theme as well as the dark one. Nothing moved: the title row still starts where it
+  started.
+- **The first-run wizard can always be left.** Its sync-progress screen used to be
+  entered whenever a half-written database existed, and it had neither a way back nor a way to
+  fail — a fresh install could sit there at 0% for good. The screen now has a Back from its first
+  frame (with a confirmation), and only a database that really has a sync server configured is
+  treated as an interrupted sync. A sync that never receives its first batch, stops moving for
+  five minutes, or cannot reach the app's own service says so and offers a retry, without leaving
+  the screen or stopping the sync.
+- **The first-run cover leaves, however long the policy is read.** The privacy prompt sits above the same
+  cover, and the cover's 8 s fallback called a dismissal that refuses to run while the prompt is up — and
+  a timer fires once, so that launch had no way out left: the wizard renders no note rows, so the cover's
+  other trigger never came either. Reading the policy for longer than those 8 s and then agreeing left the
+  app on its splash. The fallback now waits instead of being spent, and agreeing to the policy arms a
+  fresh one.
 
 ## 1.0.4 — 2026-12-06
 

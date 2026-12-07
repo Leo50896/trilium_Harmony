@@ -16,6 +16,7 @@ import logo from "./assets/icon-color.svg?url";
 import { getCurrentLanguage, initLocale, t } from "./services/i18n";
 import { syncNativeWindowWithTheme } from "./services/native_window";
 import server from "./services/server";
+import { getSyncStep, decideSyncNotice, type SyncStep } from "./services/sync_progress";
 import { onEffectiveThemeStyleChange } from "./services/theme";
 import { isElectron, isMobileApp, isMobileShell } from "./services/utils";
 import SetupBackupDatabase from "./setup_backup";
@@ -359,21 +360,6 @@ function SetupOptions({ setState, onKeep }: { setState: (state: State) => void; 
     );
 }
 
-type SyncStep = "connecting" | "syncing" | "finalizing";
-
-function getSyncStep(stats: { outstandingPullCount: number; totalPullCount: number | null; initialized: boolean }): SyncStep {
-    if (stats.initialized) {
-        return "finalizing"; // will reload momentarily
-    }
-    if (stats.totalPullCount !== null && stats.outstandingPullCount > 0) {
-        return "syncing";
-    }
-    if (stats.totalPullCount !== null && stats.outstandingPullCount === 0) {
-        return "finalizing";
-    }
-    return "connecting";
-}
-
 function useWakeLock() {
     const wakeLockRef = useRef<WakeLockSentinel | null>(null);
 
@@ -412,9 +398,28 @@ function useWakeLock() {
     }, []);
 }
 
+/**
+ * The one sentence each notice says. `"none"` has none by definition, so it is not a key here — the
+ * type keeps the screen from asking for a sentence that does not exist.
+ */
+const NOTICE_KEYS = {
+    "never-started": "setup.sync-notice-never-started",
+    stalled: "setup.sync-notice-stalled",
+    "no-answer": "setup.sync-notice-no-answer"
+} as const;
+
 export function SyncInProgress({ device, setState }: { device: "server" | "desktop"; setState: (state: State) => void }) {
     const stats = useOutstandingSyncInfo();
     const step = getSyncStep(stats);
+    // Said under the steps, never instead of them: what the server reports still decides the screen
+    // (ADR 0002). It is a sentence and a retry; it does not change state, stop the sync, or take the
+    // user anywhere.
+    const notice = decideSyncNotice({
+        stats,
+        elapsedMs: stats.elapsedMs,
+        msSinceMovement: stats.msSinceMovement,
+        pollFailures: stats.pollFailures
+    });
     useWakeLock();
 
     useEffect(() => {
@@ -455,6 +460,16 @@ export function SyncInProgress({ device, setState }: { device: "server" | "deskt
             className="sync-in-progress"
             illustration={<SyncIllustration targetDevice={device} />}
             title={t("setup.sync-in-progress-title")}
+            // Here from the first frame, and conditioned on nothing this screen is waiting for: the
+            // other three ways off all depend on an answer that may never come, and a screen nobody
+            // can leave is how a first run ends up needing the app killed. Walking out abandons
+            // whatever part has been pulled, so it asks first — the browser dialog the wizard uses
+            // for its other irreversible steps.
+            onBack={() => {
+                if (window.confirm(t("setup.sync-in-progress-leave-confirm"))) {
+                    setState("firstOptions");
+                }
+            }}
         >
             <Card className="sync-steps">
                 {steps.map((s, i) => (
@@ -474,6 +489,25 @@ export function SyncInProgress({ device, setState }: { device: "server" | "deskt
             {isMobileApp() && (
                 <Admonition type="note" className="sync-banner">
                     {t("setup.sync-in-progress-banner")}
+                </Admonition>
+            )}
+
+            {notice !== "none" && (
+                // A class of its own, deliberately unlike the mobile-shell note above: one class
+                // cannot mean two things, and the note's name is pinned verbatim by another case.
+                <Admonition type="caution" className={clsx("sync-notice", notice)}>
+                    <p>{t(NOTICE_KEYS[notice])}</p>
+                    <Button
+                        text={t("setup.button-retry")}
+                        kind="primary"
+                        icon="bx bx-refresh"
+                        onClick={() => {
+                            // Fire-and-forget, as on the failure screen: the polled stats decide
+                            // what happens next. `sync/now` is serialized server-side, so pressing
+                            // it twice costs nothing and stops nothing.
+                            server.post("sync/now").catch(() => {});
+                        }}
+                    />
                 </Admonition>
             )}
         </SetupPage>
@@ -536,18 +570,45 @@ export function SyncFailed({ setState }: { setState: (state: State) => void }) {
     );
 }
 
+/**
+ * The polled `sync/stats` answers, plus the three things the "not moving" decision needs to know
+ * about time (ADR 0002). They are collected here because they are all consequences of the same poll.
+ */
 function useOutstandingSyncInfo() {
     const [ outstandingPullCount, setOutstandingPullCount ] = useState(0);
     const [ totalPullCount, setTotalPullCount ] = useState<number | null>(null);
     const [ initialized, setInitialized ] = useState(false);
     const [ lastSyncError, setLastSyncError ] = useState<string | null>(null);
+    const [ pollFailures, setPollFailures ] = useState(0);
+    // Ticks once a poll interval whether or not an answer arrives, so the durations below keep
+    // growing while the service is unreachable — a hook that only re-rendered on an answer would
+    // take the "no answer" sentence with it.
+    const [ now, setNow ] = useState(() => Date.now());
+    const mountedAt = useRef(Date.now());
+    const lastMovementAt = useRef(Date.now());
+    const lastCounts = useRef({ outstandingPullCount: 0, totalPullCount: null as number | null });
 
     async function refresh() {
-        const resp = await server.get<{ outstandingPullCount: number; totalPullCount: number | null; initialized: boolean; lastSyncError?: string | null }>("sync/stats");
-        setOutstandingPullCount(resp.outstandingPullCount);
-        setTotalPullCount(resp.totalPullCount);
-        setInitialized(resp.initialized);
-        setLastSyncError(resp.lastSyncError ?? null);
+        try {
+            const resp = await server.get<{ outstandingPullCount: number; totalPullCount: number | null; initialized: boolean; lastSyncError?: string | null }>("sync/stats");
+            const previous = lastCounts.current;
+            if (resp.outstandingPullCount !== previous.outstandingPullCount || resp.totalPullCount !== previous.totalPullCount) {
+                // Something moved, so the clock "nothing has moved for N minutes" resets here.
+                lastMovementAt.current = Date.now();
+            }
+            lastCounts.current = { outstandingPullCount: resp.outstandingPullCount, totalPullCount: resp.totalPullCount };
+            setOutstandingPullCount(resp.outstandingPullCount);
+            setTotalPullCount(resp.totalPullCount);
+            setInitialized(resp.initialized);
+            setLastSyncError(resp.lastSyncError ?? null);
+            setPollFailures(0);
+        } catch {
+            // Counted rather than thrown away. A poll that never answers used to look exactly like
+            // one still connecting, and every failure was an unhandled rejection nobody saw.
+            setPollFailures((failures) => failures + 1);
+        } finally {
+            setNow(Date.now());
+        }
     }
 
     useEffect(() => {
@@ -556,7 +617,15 @@ function useOutstandingSyncInfo() {
 
         return () => clearInterval(interval);
     }, []);
-    return { outstandingPullCount, totalPullCount, initialized, lastSyncError };
+    return {
+        outstandingPullCount,
+        totalPullCount,
+        initialized,
+        lastSyncError,
+        pollFailures,
+        elapsedMs: now - mountedAt.current,
+        msSinceMovement: now - lastMovementAt.current
+    };
 }
 
 function CreateNewDocumentOptions({ setState }: { setState: (state: State) => void }) {
