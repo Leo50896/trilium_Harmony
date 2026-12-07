@@ -3,7 +3,7 @@ import { common, Want } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 import { window } from '@kit.ArkUI';
-import { HostRuntime } from '../host/HostRuntime';
+import { FACT_SETUP_LAYOUT, HostRuntime } from '../host/HostRuntime';
 import { LOOPBACK_PORT } from '../host/AssetHttpServer';
 import { FileSelector } from '../host/FileSelector';
 import { DownloadDelegate } from '../host/DownloadDelegate';
@@ -12,7 +12,17 @@ import { PrintEngine, printDocUrl } from '../host/kit/PrintEngine';
 import { FAILURE_HOLD_MS, LOADING_MAX_MS, MIN_VISIBLE_MS, PrintLoading } from '../host/kit/PrintLoading';
 import { PrivacyGate, PrivacyPolicy, PrivacySection } from '../host/PrivacyGate';
 import { backgroundFor } from '../core/bootstrap-theme';
-import { BOUND_WAIT, boundDecision, rearmBoundAfterGate } from '../core/splash-bound';
+import { OVERLAY_PROBE_SELECTOR } from '../core/page-report';
+import { BOUND_WAIT, boundDecision, rearmBoundAfterGate, rearmForTheStartingPage } from '../core/splash-bound';
+import {
+    READY_ASK,
+    READY_DISMISS,
+    READY_NONE,
+    READY_ROW,
+    READY_STOP,
+    readyDecision,
+    rowInDocument
+} from '../core/splash-ready';
 
 /**
  * How long the splash takes to fade once the product page has finished loading (task T-16).
@@ -67,6 +77,68 @@ const SPLASH_BOUND_MS: number = 8000;
  * FOR, so it is the one path that has to give the page its fallback.
  */
 const SPLASH_REASON_BOUND: string = 'bound';
+
+/**
+ * The reason `dismissSplash` receives when the shell saw the page's first note row itself (task T-01 of
+ * job `cold-start-splash-hold`).
+ *
+ * Not `first-tree-row`: that reason belongs to the phase the HOST announces, and those two roads are
+ * kept apart on purpose - the log has to say which one ended the cover on a given launch, because the
+ * whole defect this task fixes was a watch that stopped one tick before the row and the phase never
+ * arriving. The page's own name for the moment is still `first-tree-row`, and this constant's comment is
+ * the one place the two spellings meet.
+ */
+const SPLASH_REASON_ROW_SEEN: string = 'row-seen';
+
+/**
+ * The reason `dismissSplash` receives when the page said it has no note tree at all (task T-04 of job
+ * `cold-start-splash-hold`).
+ *
+ * A wizard renders no `.tn-tree-row`, so the cover has nothing to wait for: the page's own `setup-layout`
+ * fact IS its readiness word, and the user should see the wizard instead of a logo. Measured on the
+ * emulator before this task: the wizard was drawn at ~2.1-2.3 s and the cover came off at 7.87 s, every
+ * run. The 8 s bound stays armed and is still the fallback for a page that says nothing this shell knows.
+ */
+const SPLASH_REASON_SETUP_LAYOUT: string = 'setup-layout';
+
+/**
+ * How often, and how many times, the shell asks the page whether its first note row is in the document
+ * (task T-01 of job `cold-start-splash-hold`).
+ *
+ * Why the shell asks at all. The host's own page-phase window (`host/HostRuntime.ets`) stops sampling the
+ * first time it sees `splash-hidden`, and the measured cold starts say the row arrives 83-104 ms AFTER
+ * that moment (three runs, `qa/cold-start-splash-hold/T-01/evidence/`) - one tick past the window's edge, so
+ * `first-tree-row` was never announced and the cover waited for the 8 s bound every time (7866 / 7867 /
+ * 7869 ms). The row is not early and not missing: it is late, and a watch that keeps asking finds it.
+ *
+ * 100 ms is the period that window already used, so a row is noticed within one tick of arriving and the
+ * tick itself is the settle: it is more than a frame at 16-120 Hz, so a row that reached the document
+ * has had a paint opportunity before this page asks to fade. 40 asks is 4 s - four times the slowest
+ * measured row (1121 ms) and half the bound below, which stays the only fallback for a page that renders
+ * no row at all.
+ */
+const TREE_ROW_ASK_MS: number = 100;
+const TREE_ROW_ASKS: number = 40;
+
+/**
+ * The ask itself: is the page's first note row in the document?
+ *
+ * `OVERLAY_PROBE_SELECTOR` is `core/page-report.ts`'s `.tn-tree-row` - the same class the readiness gate
+ * counts and the one the page's own recorder marks `first-tree-row` for, so the shell, the gate and the
+ * page's table all mean one thing by "a tree row". The answer is the rule module's own token, never a
+ * sentence: `readyDecision` reads it, and an ask that threw says {@link READY_NONE} rather than leaving
+ * the shell to guess.
+ *
+ * This is the same kind of call as `CLAIM_SPLASH_SCRIPT` below, over the same channel: `runJavaScript`
+ * from the host to the document. It adds nothing to the page↔host contract, and nothing on the page can
+ * call it (ADR 0026's refusal of a second proxy method stands).
+ */
+const TREE_ROW_SCRIPT: string = '(function () {'
+    + 'try {'
+    + 'return document.querySelector("' + OVERLAY_PROBE_SELECTOR + '") !== null ? "'
+    + READY_ROW + '" : "' + READY_NONE + '";'
+    + '} catch (e) { return "' + READY_NONE + '"; }'
+    + '})();';
 
 /**
  * The class this shell puts on the page's `<html>` element while its own splash is the boot screen
@@ -345,6 +417,46 @@ struct Index {
     @State policyPageOpen: boolean = false;
     /** The 8 s upper bound on the splash; negative once it has fired or been cancelled (task T-19). */
     private splashBoundTimer: number = -1;
+    /**
+     * When the bound above was armed, or `-1` when none is counting down (task T-05 of job
+     * `cold-start-splash-hold`).
+     *
+     * The timer's id says "a bound exists"; it cannot say how much of it is left. That is the question the
+     * privacy gate's close has to ask: a gate answered at 7.6 s leaves 0.4 s of a clock that started before
+     * the page existed, and the page is then uncovered a third of a second into its life (measured three
+     * times; see `core/splash-bound.ts`). Written and cleared in the same places as `splashBoundTimer`, so
+     * the two can never disagree about whether a bound is running.
+     */
+    private splashBoundAtMs: number = -1;
+    /**
+     * Whether a fade has been requested and has not finished yet (task T-02 of job
+     * `cold-start-splash-hold`).
+     *
+     * Not `@State`: nothing is drawn from it. It exists because two roads now report the same moment - the
+     * page phase `first-tree-row` (announced again since T-02) and the shell's own ask for `.tn-tree-row`
+     * (T-01) - and they land within one 100 ms sample of each other. `splashVisible` cannot tell them
+     * apart: it is true until the 200 ms animation finishes, so the second arrival would start a second
+     * fade. Set at the top of `dismissSplash`, cleared in the `finish` body it runs, so the gate's own
+     * re-armed bound can still fade later.
+     */
+    private splashFading: boolean = false;
+    /**
+     * The shell's own watch for the page's first note row (task T-01 of job `cold-start-splash-hold`).
+     *
+     * `treeRowTimer` is the next ask, `-1` when no ask is armed - the same bookkeeping the bound above
+     * uses, and for the same reason: `aboutToDisappear` and `dismissSplash` both clear it, and a timer
+     * that outlived the component it writes to would be a write to a destroyed component. `treeRowAsks`
+     * is how many asks are left, and it is what `readyDecision` spends: at zero the watch stops and
+     * nothing else happens - the cover stays up and the 8 s bound ends it, exactly as before this task.
+     *
+     * `treeRowWatching` is what makes the watch start once. The timer cannot say it: the first ask is
+     * issued with no timer armed (the answer arms it), so a second phase arriving during that ask found
+     * `treeRowTimer` at `-1` and started a SECOND watch - measured as two `[SPLASH] tree row watch open`
+     * lines in capture `fix1`, which also reset the budget and burned it in half the time.
+     */
+    private treeRowWatching: boolean = false;
+    private treeRowTimer: number = -1;
+    private treeRowAsks: number = TREE_ROW_ASKS;
 
     /**
      * Whether the invisible engine's layer is part of the layout at all (task T-01 of job
@@ -539,6 +651,18 @@ struct Index {
         // what says the reader has something to look at. The host announces each phase it observes, and
         // this is the one that ends the cover - the listener fades once and ignores every later phase.
         HostRuntime.instance().observePagePhase((phase: string): void => {
+            // T-01 of job `cold-start-splash-hold`: the shell starts asking the page for its first note
+            // row on the first phase it hears. That phase is `body-mobile` - upstream has its database
+            // open and the page can answer - and it is why the watch is started HERE and not from the end
+            // of the load: task T-19 removed "the load ended" as a reason to take the cover away, and a
+            // watch started there would be that trigger under another name (pinned by
+            // `qa/store-ready/T-16/case-01`). The watch is idempotent, so hearing three phases starts it
+            // once.
+            //
+            // The reason it exists at all, in one line: the host's phase window stops sampling at the
+            // first `splash-hidden`, and the row lands 83-104 ms after that - so the phase below never
+            // arrives on a normal cold start, and the cover used to wait for the 8 s bound instead.
+            this.startTreeRowWatch();
             if (phase === 'first-tree-row') {
                 // The notes are in the document: the bar is full for the instant before the fade, which is
                 // what makes it read as finished rather than cut off.
@@ -552,6 +676,28 @@ struct Index {
             } else {
                 console.info('[SPLASH] still covering phase=' + phase);
             }
+        });
+
+        // T-04 of job `cold-start-splash-hold`: the page's FACTS, on their own channel (the host reads
+        // them from the same answer the phases come in). Exactly one of them ends this cover, and only
+        // because it means the row road can never finish: a page that says `setup-layout` is one of the
+        // setup family - the first-install wizard above all - which renders no note tree at all. Waiting
+        // for a row there is waiting for the 8 s bound: measured on the emulator, the wizard was drawn at
+        // ~2.1-2.3 s and the cover came off at 7.87 s, every run (captures `wizard-1..3` of
+        // `qa/cold-start-splash-hold/T-03/evidence/`).
+        //
+        // `boot-screen-gone` is deliberately NOT acted on: a note page reports it too (upstream removes
+        // `#splash` 400 ms after hiding it), and on that page the cover belongs to the row roads. It is
+        // logged and nothing more, so the fact list stays readable without becoming a second trigger.
+        HostRuntime.instance().observePageFact((fact: string): void => {
+            if (fact === FACT_SETUP_LAYOUT) {
+                // The page is up and there is nothing to wait for: the bar fills for the instant before the
+                // fade, exactly as it does on the row road, so the hand-over reads as finished.
+                this.bootProgress = 1;
+                this.dismissSplash(SPLASH_REASON_SETUP_LAYOUT);
+                return;
+            }
+            console.info('[SPLASH] still covering fact=' + fact);
         });
     }
 
@@ -568,6 +714,11 @@ struct Index {
             clearTimeout(this.splashBoundTimer);
             this.splashBoundTimer = -1;
         }
+        this.splashBoundAtMs = -1;
+        // The row watch is the launch's other delayed work (task T-01 of job `cold-start-splash-hold`), and
+        // it goes with the bound for the same reason: an ask that outlives this component would read a
+        // document whose page is gone.
+        this.stopTreeRowWatch();
         if (this.printLoadingMaxTimer >= 0) {
             clearTimeout(this.printLoadingMaxTimer);
             this.printLoadingMaxTimer = -1;
@@ -653,9 +804,25 @@ struct Index {
      * `aboutToDisappear` clears it, `dismissSplash` clears it, and {@link onSplashBound} spends it.
      */
     private armSplashBound(): void {
+        this.splashBoundAtMs = Date.now();
         this.splashBoundTimer = setTimeout((): void => {
             this.onSplashBound();
         }, SPLASH_BOUND_MS);
+    }
+
+    /**
+     * How much of the running bound is left, in ms; `0` when none is armed (task T-05 of job
+     * `cold-start-splash-hold`).
+     *
+     * The one caller is the privacy gate's close, which has to know whether the page that is about to start
+     * is being handed a deadline or the tail of one. `0` is the answer that makes the rule say nothing, so
+     * a missing arming moment can only ever leave the launch as it was.
+     */
+    private boundRemainingMs(): number {
+        if (this.splashBoundTimer < 0 || this.splashBoundAtMs < 0) {
+            return 0;
+        }
+        return SPLASH_BOUND_MS - (Date.now() - this.splashBoundAtMs);
     }
 
     /**
@@ -676,11 +843,107 @@ struct Index {
     private onSplashBound(): void {
         // The timer has fired: it is spent whatever this method decides, and `-1` is what says so.
         this.splashBoundTimer = -1;
+        this.splashBoundAtMs = -1;
         if (boundDecision(this.splashVisible, this.consentNeeded) === BOUND_WAIT) {
             console.info('[SPLASH] bound held by the consent gate');
             return;
         }
         this.dismissSplash(SPLASH_REASON_BOUND);
+    }
+
+    /**
+     * Starts the shell's own watch for the page's first note row (task T-01 of job
+     * `cold-start-splash-hold`).
+     *
+     * Idempotent, and called from the page-phase listener on every phase: the first one it hears is
+     * `body-mobile`, and hearing two more must not arm two watches. It also refuses once the cover has
+     * gone and while it is fading - there is nothing left to end, and the ask would only be a read of a
+     * document nobody is waiting on. The fading half is task T-02's: the phase and this watch now land
+     * within one sample of each other, so the listener hears `first-tree-row` while the fade the watch
+     * just asked for is still running, and without the guard that arrival armed a second watch.
+     *
+     * The watch does not replace the phase below it. When the row does arrive before the host's window
+     * closes (it did in every capture up to `split-600`), the phase still ends the cover and the watch is
+     * stopped by `dismissSplash` a moment later. This is the road for the launch where the row is late -
+     * every cold start measured for this task.
+     */
+    private startTreeRowWatch(): void {
+        if (this.treeRowWatching || !this.splashVisible || this.splashFading) {
+            return;
+        }
+        this.treeRowWatching = true;
+        this.treeRowAsks = TREE_ROW_ASKS;
+        console.info('[SPLASH] tree row watch open asks=' + this.treeRowAsks);
+        this.pollTreeRow();
+    }
+
+    /** One ask of that watch: the read, then the next tick unless the answer ends it. */
+    private pollTreeRow(): void {
+        this.treeRowAsks--;
+        try {
+            this.controller.runJavaScript(TREE_ROW_SCRIPT).then((answer: string): void => {
+                this.onTreeRowAnswer(answer);
+            }, (error: BusinessError): void => {
+                // A document that cannot be asked is not a page that is ready. The rule below reads the
+                // substituted answer as "not yet", and the watch either asks again or stops.
+                console.info('[SPLASH] tree row ask failed code=' + error.code +
+                    ' msg=' + error.message);
+                this.onTreeRowAnswer(READY_NONE);
+            });
+        } catch (error) {
+            const err = error as BusinessError;
+            console.info('[SPLASH] tree row ask failed code=' + err.code + ' msg=' + err.message);
+            this.onTreeRowAnswer(READY_NONE);
+        }
+    }
+
+    /**
+     * What one answer to the ask does: fade on the row, ask again, or stop (task T-01 of job
+     * `cold-start-splash-hold`).
+     *
+     * The decision itself is `core/splash-ready.ts`'s `readyDecision`, so the three answers are one
+     * function that can be replayed from Node rather than three branches that only a phone can reach.
+     * What stays here is everything about the shell: the timer, the progress bar and the fade.
+     *
+     * Stopping is silent and leaves the cover up on purpose: the 8 s bound above is the one fallback for
+     * a page that renders no row at all, and a second, quieter deadline would be a second answer to "how
+     * long may this cover stay up".
+     */
+    private onTreeRowAnswer(answer: string): void {
+        const decision: string = readyDecision(this.splashVisible, rowInDocument(answer), this.treeRowAsks);
+        if (decision === READY_DISMISS) {
+            console.info('[SPLASH] tree row seen asksLeft=' + this.treeRowAsks);
+            // The notes are in the document: the bar is full for the instant before the fade, which is
+            // what makes it read as finished rather than cut off.
+            this.bootProgress = 1;
+            this.dismissSplash(SPLASH_REASON_ROW_SEEN);
+            return;
+        }
+        if (decision === READY_STOP) {
+            this.stopTreeRowWatch();
+            console.info('[SPLASH] tree row watch stopped asksLeft=' + this.treeRowAsks +
+                ' visible=' + this.splashVisible);
+            return;
+        }
+        if (decision !== READY_ASK) {
+            return;
+        }
+        this.treeRowTimer = setTimeout((): void => {
+            this.treeRowTimer = -1;
+            this.pollTreeRow();
+        }, TREE_ROW_ASK_MS);
+    }
+
+    /**
+     * Takes the watch's next ask with it. Safe to call with nothing armed - `-1` is the state that says so,
+     * the same way `splashBoundTimer` does.
+     */
+    private stopTreeRowWatch(): void {
+        this.treeRowWatching = false;
+        if (this.treeRowTimer >= 0) {
+            clearTimeout(this.treeRowTimer);
+            this.treeRowTimer = -1;
+        }
     }
 
     /**
@@ -710,10 +973,29 @@ struct Index {
         if (this.consentNeeded) {
             return;
         }
+        // One fade and one only, and since task T-02 of job `cold-start-splash-hold` that is a fact this
+        // method has to enforce rather than a habit of its callers. There are now TWO roads that report the
+        // same moment: the page phase `first-tree-row`, which the host's window announces again after T-02,
+        // and the shell's own ask for `.tn-tree-row`. They poll the same document on the same 100 ms
+        // cadence, so on a real launch they land within one sample of each other. `splashVisible` alone
+        // cannot separate them - it stays true for the whole 200 ms of the animation - so the later arrival
+        // would restart the fade and log a second `[SPLASH] fading out`. This flag is the separation, and
+        // it is cleared where the fade ends, because a launch that is held by the consent gate arms a new
+        // bound after the gate and must still be able to fade then (task T-01 of `first-boot-splash-hang`).
+        if (this.splashFading) {
+            return;
+        }
+        this.splashFading = true;
+        // T-01 of job `cold-start-splash-hold`: the watch and the fade are one decision. Once the cover is
+        // going away, the ask that is already in flight must not come back and ask for a second fade -
+        // `splashVisible` is still true for the 200 ms of the animation, so a second `dismissSplash` here
+        // would restart it.
+        this.stopTreeRowWatch();
         if (this.splashBoundTimer >= 0) {
             clearTimeout(this.splashBoundTimer);
             this.splashBoundTimer = -1;
         }
+        this.splashBoundAtMs = -1;
         // The bars first, and here rather than in a listener (task T-19, defect round). The colour the
         // two strips take is decided from the PAGE's computed colours, and the page answers "no theme
         // yet" until its theme stylesheet is in force - measured at about 2.2 s, which is ~900 ms AFTER
@@ -733,6 +1015,10 @@ struct Index {
                 return;
             }
             this.splashVisible = false;
+            // The fade is over, so the next road that reports the row may end a cover again - the bound
+            // that the consent gate re-arms after it closes is exactly that case (task T-02 of job
+            // `cold-start-splash-hold` reads this together with its `if (this.splashFading)` guard).
+            this.splashFading = false;
             // The cover is over (task T-19, ADR 0026 v2). While it was up the two strips were the app
             // theme's - the paint directly above - and the page's own answer was refused, because this
             // app reports its BOOT colours (light, on a dark app) until about 40 ms after this fade.
@@ -1024,6 +1310,21 @@ struct Index {
             // refused behind it is owed a new one of the same length. Without this line the refusal
             // above would still be the end of the deadline, and the fix would be a comment.
             if (rearmBoundAfterGate(this.splashVisible, this.splashBoundTimer >= 0)) {
+                this.armSplashBound();
+            } else if (rearmForTheStartingPage(this.splashVisible, this.splashBoundTimer >= 0,
+                this.boundRemainingMs())) {
+                // T-05 of job `cold-start-splash-hold`: the gate is down, a bound IS still counting, and
+                // what is left of it is too little to give the page that is only now starting a chance.
+                // Measured on the phone: a gate answered at 7.6 s left 0.4 s, the cover left at
+                // `loadUrl + 310-350 ms`, and the page's own word arrived ~0.9 s later - an empty screen
+                // in between. The bound's clock in that case measures a launch during which no page
+                // existed, so it is dropped and a whole one is armed from here. The bound is not weakened:
+                // a page that still says nothing after this is ended by it, a full 8 s from now.
+                if (this.splashBoundTimer >= 0) {
+                    clearTimeout(this.splashBoundTimer);
+                    this.splashBoundTimer = -1;
+                }
+                this.splashBoundAtMs = -1;
                 this.armSplashBound();
             }
             // The one place the page is allowed to start for the first time.

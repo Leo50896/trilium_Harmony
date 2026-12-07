@@ -331,6 +331,23 @@ body.mobile .tn-tree-row.use-note-color.is-active::before {
    takes the note's colour with the title - the same "this row is that note" reading the icon and the
    tint already give it. An unselected row is untouched: T-01's rule still paints the pure
    `--custom-color` chain. */
+/* The line colour of a row that carries a note colour, idle half (job `note-colour-in-tree`, T-06).
+
+   The collapse arrow has no colour of its own: its rule reads `currentColor` (below), the way the
+   desktop's `.fancytree-expander { color: inherit }` (`stylesheets/tree.css:93`) takes the node's, and
+   it sits inside the row. So the row has to carry the line colour in both states - and this is the idle
+   half, the note's own chain (T-01's title value, character for character). The selected half is the
+   rule below (T-03's 75 % mix), which is why the arrow and the title come out the same in both states.
+
+   This rule also gives the row one colour for the whole line on an idle coloured row, which is the
+   desktop's own model (`tree.css:44`: the node is `var(--custom-color, inherit)`), and nothing else
+   reads it: the title, the icon and the profile marks each have a rule of their own, and the arrow is
+   the element that takes it through inheritance. A row without a note colour does not match, so its
+   arrow keeps the body colour it always had. */
+body.mobile .tn-tree-row.use-note-color:not(.is-active) {
+    color: var(--custom-color, var(--light-theme-custom-color, var(--main-text-color)));
+}
+
 body.mobile .tn-tree-row.use-note-color.is-active {
     color: color-mix(in srgb, var(--custom-color, var(--light-theme-custom-color, var(--main-text-color))) 75%, var(--order-selected-text));
 }
@@ -400,7 +417,7 @@ body.mobile .tn-tree-toggle {
     padding: 0 var(--order-key-nudge) 0 0;
     border: 0;
     background-color: transparent;
-    color: var(--main-text-color);
+    color: currentColor;
     font-size: var(--order-chevron);
     line-height: 1;
     margin-inline-start: calc(var(--order-selected-inset) + var(--order-content-nudge) - var(--order-key-dead));

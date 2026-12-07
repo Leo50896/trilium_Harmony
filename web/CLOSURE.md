@@ -12,7 +12,7 @@ build reads and the tree a review diffs are one thing.
 that move when `web/` moves are, today:
 
     packed-files 3061
-    packed-bytes 120963772
+    packed-bytes 120962199
 
 **They are comparable with nothing but this checkout's own manifest.** The overlay layer was deleted in
 T-10a and its 22 files no longer exist, so every earlier figure counts files this tree does not have:
@@ -198,3 +198,7 @@ consistency fix, not a fix of an inheritance bug.)
 The 2026-12-08 `note-colour-in-tree` T-05 pass moved it by +249 B, from `3061 / 120963523` to
 `3061 / 120963772`: the two marks in a coloured row take the title's own colour in both states, which is
 what the desktop gets for free by painting one colour per row and letting the mark inherit it.
+
+The 2026-12-08 `remove-wizard-privacy-line` pass moved it by -1 573 B, from `3061 / 120963772` to
+`3061 / 120962199`: the wizard's privacy row, its observer, its two rules and the exports only it used
+are gone. This is the first time the pair went down, and the drop is the measure of the removal.

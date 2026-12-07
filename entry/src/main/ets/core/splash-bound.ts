@@ -83,3 +83,47 @@ export function boundDecision(splashVisible: boolean, consentNeeded: boolean): s
 export function rearmBoundAfterGate(splashVisible: boolean, boundArmed: boolean): boolean {
     return splashVisible && !boundArmed;
 }
+
+/**
+ * The least cover-time a page that has just been navigated to is owed (task T-05 of job
+ * `cold-start-splash-hold`).
+ *
+ * The launch's 8 s bound is armed in `aboutToAppear`, i.e. BEFORE the privacy gate, and the gate keeps a
+ * first install on screen for as long as the reader wants. `rearmBoundAfterGate` above arms a new bound
+ * when the gate's close finds NONE counting down - which is right, and which does not cover the launch
+ * whose gate is answered at 7.6 s: there the old bound is still armed, so nothing is re-armed, and it
+ * fires a third of a second into the page's life. Measured three times on `8AZUT26915005580`, the gate
+ * answered at 7.60-7.64 s, the cover leaving at `loadUrl + 310 / 332 / 350 ms` while the page's own word
+ * (`.setup-container`) arrived at `+1 217 / 1 222 / 1 311 ms` - about a second of empty screen, and one
+ * photograph of it (`qa/cold-start-splash-hold/T-05/evidence/`).
+ *
+ * So the bound needs a floor, measured from the gate's close: a page that is only now starting may not
+ * have its cover taken away sooner than this. It is a measurement with a margin, not a taste - the longest
+ * first-word time measured on either device is 2 400 ms (the emulator's wizard), and the phone needs
+ * 1 100-1 600 ms for a note page or a wizard - and it is deliberately shorter than the bound itself, so
+ * this can only ever delay a deadline, never create one.
+ */
+export const GATE_FLOOR_MS: number = 3000;
+
+/**
+ * Whether the gate's close owes the starting page a whole bound (task T-05 of job
+ * `cold-start-splash-hold`).
+ *
+ * `splashVisible` and `boundArmed` are the same two facts {@link rearmBoundAfterGate} takes, in the same
+ * order, and the answers are deliberately disjoint: this one says yes only when a bound is STILL counting
+ * down (the other rule's case is "no bound armed"), so the two can never both ask for an arming and the
+ * launch can never end up with two timers.
+ *
+ * `remainingMs` is how much of the running bound is left - `pages/Index.ets` records the arming moment for
+ * exactly this question. A remainder at or above {@link GATE_FLOOR_MS} is left alone: the page has a
+ * deadline in front of it and restarting the clock would delay a launch that has always ended at 8 s.
+ */
+export function rearmForTheStartingPage(splashVisible: boolean, boundArmed: boolean, remainingMs: number): boolean {
+    if (!splashVisible) {
+        return false;
+    }
+    if (!boundArmed) {
+        return false;
+    }
+    return Number(remainingMs) < GATE_FLOOR_MS;
+}

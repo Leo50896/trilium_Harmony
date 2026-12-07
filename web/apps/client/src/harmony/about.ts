@@ -71,20 +71,6 @@ function pageWindow() {
 /** The class the app draws its global menu with (`Menu`, `portalClassName="tn-dropdown-portal"`). */
 const MENU_CLASS = 'tn-dropdown-menu';
 
-/** The container all three screens put their form in. */
-const CONSENT_CONTAINER_CLASS = 'setup-container';
-
-/** The attribute that says "this row is ours", so a re-render does not stack copies. */
-const CONSENT_ROW_ATTRIBUTE = 'data-tn-consent-link';
-
-/** The label the row shows. A label, not policy text: the words live in the one source. */
-const CONSENT_LABEL = '隐私保护';
-const CONSENT_LINK_LABEL = '《隐私政策》';
-
-/** How long after a mutation to look again. The app re-renders in bursts. */
-const CONSENT_SETTLE_MS = 60;
-
-
 /** The class of one row of that menu (`FormListItem`'s `li`). */
 const MENU_ROW_CLASS = 'dropdown-item';
 
@@ -454,9 +440,6 @@ export function install(deps: any = {}) {
     }
 
     return {
-        // Exported through `openAboutPage` below, for `63-consent-link.js`: the setup/login screens need a
-        // policy entry, and it must be THE SAME page rather than a second rendering of the text (ADR
-        // 0017). One page, one entry point, no second copy.
         open,
         destroy() {
             if (typeof doc.removeEventListener === 'function') {
@@ -471,169 +454,11 @@ export function install(deps: any = {}) {
     };
 }
 
-/**
- * The start-up call, at module evaluation time.
+/** The start-up call, at module evaluation time.
  *
  * These scripts are injected into `<head>`, so the document exists but `<body>` may not yet; nothing
  * here needs a body until a tap arrives, long after the application has drawn its menu.
  */
-/**
- * Keeps the row on whichever of the three screens is showing.
- *
- * An observer rather than one insert: those screens are mounted after the app boots, they replace one
- * another, and the page is reloaded once by the service worker taking control - a single attempt at
- * DOMContentLoaded would miss every one of those.
- */
-function watchConsentRow(doc, win, onOpen) {
-    // `ReturnType<typeof setTimeout>` on purpose: Node types it `Timeout` and the DOM types it `number`,
-// and this file should not have to care which lib typings win. `null` is the "not armed" sentinel.
-let timer: ReturnType<typeof setTimeout> | null = null;
-    const later = () => {
-        if (timer !== null) {
-            return;
-        }
-        timer = setTimeout(() => {
-            timer = null;
-            syncConsentRow(doc, onOpen);
-        }, CONSENT_SETTLE_MS);
-    };
-
-    const Observer = win && win.MutationObserver
-        ? win.MutationObserver
-        : (typeof MutationObserver === 'undefined' ? null : MutationObserver);
-    if (Observer === null || !doc.body || typeof doc.body === 'undefined') {
-        return;
-    }
-    const observer = new Observer(later);
-    if (typeof observer.observe === 'function') {
-        observer.observe(doc.body, { childList: true, subtree: true });
-    }
-    // The screens may already be up when this module evaluates, and the observer only sees what comes
-    // after it starts watching.
-    syncConsentRow(doc, onOpen);
-}
-
-/** The controller this document installed, if any. */
-// `install()` returns the destroy-only controller when there is no document, so `open` is optional:
-let installed: { open?: () => any; destroy(): void } | null = null;
-
-/**
- * Opens the About page, the same way the menu row does.
- *
- * Added for `63-consent-link.js` (privacy-consent, store review finding 1): the setup, login and
- * set-password screens are shown to a reader who has NOT been through the first-run gate - a returning
- * user who was signed out, and every fresh install once the gate is answered - and they carried no
- * policy entry at all until this existed.
- *
- * Answers `null` when there is no document or no controller, which is the same answer `open()` gives.
- */
-export function openAboutPage() {
-    return installed?.open?.() ?? null;
-}
-
-/**
- * Puts the privacy row on a setup screen, if one is showing, and keeps it there.
- *
- * Called by the start-up call below, so a page that loads this module gets the entry either way. Exported
- * so a case can drive it against a fake document.
- */
-export function installConsentRow(doc, win) {
-    watchConsentRow(doc, win, () => {
-        openAboutPage();
-    });
-}
-
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    installed = install();
-    installConsentRow(document, window);
-}
-
-// ---------------------------------------------------------------------------------------------------
-// The privacy entry on the setup, login and set-password screens (privacy-consent/T-04)
-// ---------------------------------------------------------------------------------------------------
-
-/**
- * Why it exists. The store review's first finding named two places for the policy: first launch, or the
- * registration/login screens. The first-run gate (`pages/Index.ets`, ADR 0038) covers first launch. It
- * does NOT cover a returning reader who is signed out, or any fresh install once the gate is answered:
- * those land on one of upstream's three setup screens with no policy entry anywhere on it.
- *
- * What it is not. Not a second copy of the text and not a second consent. The link opens THIS page - the
- * one that renders `60-about-privacy.js`, pinned by ADR 0017 - so a reader who follows it reads the same
- * words the published page and the gate show, from the same array.
- *
- * It also says nothing about consent. The gate collects that before the page loads; a line here claiming
- * that continuing means agreeing would be consent the reader never gave.
- *
- * Which screens. Upstream builds all three as `.setup-outer-wrapper` holding a `.setup-container`; the
- * project's own `52-mobile-setup.css` styles the same two. Detecting the container rather than the URL
- * covers all three at once and survives a route rename.
- */
-
-
-/**
- * Builds the row, or answers null when this document cannot make elements.
- *
- * A `button`, not an anchor: there is no URL to navigate to - the policy is a page this app draws - and an
- * anchor with `href="#"` would move the route the app is reading.
- */
-export function renderConsentRow(doc, onOpen) {
-    if (!doc || typeof doc.createElement !== 'function') {
-        return null;
-    }
-    const row = doc.createElement('div');
-    row.className = 'tn-consent-link';
-    row.setAttribute(CONSENT_ROW_ATTRIBUTE, '');
-
-    const label = doc.createElement('span');
-    label.textContent = CONSENT_LABEL + '：';
-    row.appendChild(label);
-
-    const link = doc.createElement('button');
-    link.type = 'button';
-    link.className = 'tn-consent-link-open';
-    link.textContent = CONSENT_LINK_LABEL;
-    link.addEventListener('click', (event) => {
-        if (typeof event.preventDefault === 'function') {
-            event.preventDefault();
-        }
-        if (typeof event.stopPropagation === 'function') {
-            event.stopPropagation();
-        }
-        onOpen();
-    });
-    row.appendChild(link);
-
-    return row;
-}
-
-/**
- * Puts the row on the screen if one of the three screens is showing and the row is not there yet.
- *
- * Answers whether it inserted one, which is what a case can assert on without a running app.
- */
-export function syncConsentRow(doc, onOpen) {
-    if (!doc || typeof doc.querySelector !== 'function' || typeof onOpen !== 'function') {
-        return false;
-    }
-    const existing = doc.querySelector('[' + CONSENT_ROW_ATTRIBUTE + ']');
-    if (existing !== null && existing !== undefined) {
-        // Already there, and still in the document - a replaced container would not be found by the query
-        // above, so this branch means the row is current.
-        if (typeof doc.body !== 'undefined' && doc.body !== null
-            && typeof doc.body.contains === 'function' && doc.body.contains(existing)) {
-            return false;
-        }
-    }
-
-    const container = doc.querySelector('.' + CONSENT_CONTAINER_CLASS);
-    if (container === null || container === undefined || typeof container.appendChild !== 'function') {
-        return false;
-    }
-    const row = renderConsentRow(doc, onOpen);
-    if (row === null) {
-        return false;
-    }
-    container.appendChild(row);
-    return true;
+    install();
 }

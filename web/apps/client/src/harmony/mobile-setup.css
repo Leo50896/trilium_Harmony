@@ -134,39 +134,3 @@ body.mobile.setup {
         width: 100%;
     }
 }
-
-/*
- * The privacy row on the three setup screens (privacy-consent/T-04).
- *
- * It sits under the form, above the footer button the thumb has to reach: the footer keeps its size and
- * this row never pushes it off the screen, because a reader who cannot find the continue button on a fresh
- * install has a worse problem than a missing policy link.
- *
- * Two rules of this file, both of which the first version broke: every selector starts with `body.mobile`
- * (this skin only applies on the phone) and every `font-size` is an absolute px of at least 15, because a
- * smaller one is a size a thumb cannot read at arm's length. No colour of its own: the properties it needs
- * come from the same variables the rest of these screens use.
- */
-body.mobile .tn-consent-link {
-    margin: 0 0 12px 0;
-    text-align: center;
-    font-size: 16px;
-    line-height: 1.5;
-    color: var(--main-text-color);
-    opacity: 0.75;
-}
-
-body.mobile .tn-consent-link .tn-consent-link-open {
-    /* An inline button that reads as a link: a real <button> so a keyboard and a screen reader treat it as
-       the control it is, with none of the browser's own chrome. Same size as its row, stated rather than
-       inherited, because this file's rule is that every size here is written down. */
-    display: inline;
-    padding: 0;
-    border: 0;
-    background: none;
-    font-size: 16px;
-    font-family: inherit;
-    color: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-}

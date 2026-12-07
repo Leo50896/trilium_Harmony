@@ -137,8 +137,10 @@ const BOOTSTRAP_THEME_READS: number = 8;
  *
  *   - `body-mobile`     - upstream's `mobile` class on `<body>`, i.e. its database is open;
  *   - `first-tree-row`  - the first node carrying `.tn-tree-row` reached the document, i.e. the notes
- *     are rendered. `pages/Index.ets` fades its splash on THIS phase and on nothing else;
- *   - `splash-hidden`   - upstream's own "the screen is populated" (`hideSplash()`).
+ *     are rendered. It is the phase that ENDS this window (task T-02 of job `cold-start-splash-hold`),
+ *     and the one `pages/Index.ets` fades its splash on;
+ *   - `splash-hidden`   - upstream's own "the screen is populated" (`hideSplash()`). Announced to both
+ *     readers and, since T-02, no longer a reason to stop sampling: it arrives BEFORE the first row.
  *
  * Written as literals rather than imported: the overlay is a browser module the host cannot import,
  * and `core/page-phases.ts` exports the SET, not one name per member. The three files that spell
@@ -149,6 +151,31 @@ const BOOTSTRAP_THEME_READS: number = 8;
 const PHASE_BODY_MOBILE: string = 'body-mobile';
 const PHASE_FIRST_TREE_ROW: string = 'first-tree-row';
 const PHASE_SPLASH_HIDDEN: string = 'splash-hidden';
+
+/**
+ * The two page-side FACTS this window needs beside the phases, and the reason they are not phases
+ * (task T-03 of job `cold-start-splash-hold`).
+ *
+ * A phase is a moment one page records once (`[MEASURE-PHASE] phase=…`); a fact here is a reading of the
+ * document on one sample, about which KIND of page this is. They travel in a second field of the same
+ * answer (`phases|facts`) because `[PAGE-PHASE] phase=` is the page's closed set of names and both of its
+ * readers - the system bars and the shell's splash - treat every name in it as a moment. A fact smuggled
+ * into that list would be a fourth phase name no page ever records.
+ *
+ *   - `setup-layout`     - `.setup-container` is in the document: this is one of the setup family
+ *     (`setup.tsx`, and the password and login pages), which renders no note tree at all;
+ *   - `boot-screen-gone` - `#splash` is not in the document any more. On a note page `hideSplash()` adds
+ *     `splash-hidden` and removes the element 400 ms later; the wizard's `main()` ends with
+ *     `document.body.replaceChildren(bodyWrapper)`, which takes the served `#splash` out of the document
+ *     BEFORE `hideSplash()` can mark it - so on that page the class never exists and the element's absence
+ *     is the only "my boot screen is done" word available.
+ *
+ * How the two are used is one branch in `readPagePhases`: a setup page closes the window on its own boot
+ * screen being done, which is the same readiness statement a note page makes with `splash-hidden`. A note
+ * page never reaches that branch (it has no setup markup), so T-19's and T-02's rule for it is untouched.
+ */
+export const FACT_SETUP_LAYOUT: string = 'setup-layout';
+const FACT_BOOT_SCREEN_GONE: string = 'boot-screen-gone';
 
 /**
  * The script that answers which of those conditions the page has reached, and nothing else.
@@ -163,17 +190,26 @@ const PHASE_SPLASH_HIDDEN: string = 'splash-hidden';
  * `.tn-tree-row` is the class `compatibility/build/hooks/0002-mobile-tree.mjs` emits and the selector
  * `core/page-report.ts`'s readiness gate counts, so "the tree has a row" means the same thing in all
  * of them.
+ *
+ * The answer has TWO fields since task T-03 of job `cold-start-splash-hold`:
+ * `phase,phase,phase|fact,fact`. The first is the closed set of phase names above; the second says which
+ * kind of page this is (`FACT_SETUP_LAYOUT`, `FACT_BOOT_SCREEN_GONE`) and is read by this window only,
+ * never announced. An answer with no `|` is read as phases with no facts, so a page that tells this
+ * window nothing about itself behaves exactly as it did before T-03.
  */
 const PAGE_PHASE_SCRIPT: string = '(function () {'
     + 'try {'
     + 'var out = [];'
+    + 'var facts = [];'
     + 'var body = document.body;'
     + 'if (body && body.classList && body.classList.contains("mobile")) { out.push("' + PHASE_BODY_MOBILE + '"); }'
     + 'if (document.querySelector(".tn-tree-row")) { out.push("' + PHASE_FIRST_TREE_ROW + '"); }'
     + 'var splash = document.getElementById("splash");'
     + 'if (splash && splash.classList && splash.classList.contains("splash-hidden")) { out.push("'
     + PHASE_SPLASH_HIDDEN + '"); }'
-    + 'return out.join(",");'
+    + 'if (document.querySelector(".setup-container")) { facts.push("' + FACT_SETUP_LAYOUT + '"); }'
+    + 'if (splash === null) { facts.push("' + FACT_BOOT_SCREEN_GONE + '"); }'
+    + 'return out.join(",") + "|" + facts.join(",");'
     + '} catch (e) { return ""; }'
     + '})();';
 
@@ -182,9 +218,16 @@ const PAGE_PHASE_SCRIPT: string = '(function () {'
  *
  * 100 ms, because the answer is what starts a 200 ms fade: a longer period would be a visible pause
  * between the first note row and the hand-over, which is the delay this task removes. The window is
- * bounded at 100 samples (10 s, past the shell's own 8 s bound on the splash), and it closes by
- * itself the moment `splash-hidden` is seen - measured at about 1.2 s into a cold start - so a normal
- * launch costs about a dozen short reads of one string and then nothing at all.
+ * bounded at 100 samples (10 s, past the shell's own 8 s bound on the splash), and it closes by itself
+ * the moment the first note row is seen - measured at about 1.3 s into a cold start, so a normal launch
+ * costs about thirteen short reads of one string and then nothing at all.
+ *
+ * Why it does not close on `splash-hidden` (task T-02 of job `cold-start-splash-hold`): upstream hides
+ * its own splash 83-104 ms before its tree renders, so a close there lands one sample before the row and
+ * the row is never announced. A page that never renders a row at all - the setup wizard of a fresh
+ * install is exactly that page - is ended by its own word instead (task T-03: see `FACT_SETUP_LAYOUT`),
+ * and the budget is what remains for a page that says nothing this window recognises. The budget is kept,
+ * and it is checked after both of the other branches.
  *
  * Why a bounded read and not an event from the page: the page cannot call the host. The one channel it
  * has is `__triliumHost.httpRequest`, a network transport, and a second proxy method would be a
@@ -492,6 +535,17 @@ export class HostRuntime {
     private phaseListener: ((name: string) => void) | null = null;
     /** The phases already announced for the current page load, in the order they were seen. */
     private phaseAnnounced: string[] = [];
+    /**
+     * The shell's one listener for the page-side FACTS (task T-04 of job `cold-start-splash-hold`), and
+     * the facts already handed over for the current page load.
+     *
+     * A separate channel from `phaseListener` on purpose, and for the reason task T-03 split the answer
+     * into two fields: a phase is a moment, a fact is which kind of page this is. The facts reach two
+     * different readers - the window above decides with them, and the shell ends its launch cover with
+     * one of them - and neither reader is the other's business.
+     */
+    private pageFactListener: ((fact: string) => void) | null = null;
+    private factAnnounced: string[] = [];
     /** How many samples the current window has taken, and the timer of the next one. */
     private phaseSamples: number = 0;
     private phaseTimer: number = -1;
@@ -851,6 +905,21 @@ export class HostRuntime {
     }
 
     /**
+     * Registers the page shell's listener for the page-side FACTS (task T-04 of job
+     * `cold-start-splash-hold`).
+     *
+     * Nothing is called immediately, for the same reason `observePagePhase` has none: a fact is a reading
+     * of a document, and the shell subscribes before any document exists. What the shell does with it is
+     * its own decision - today exactly one fact, `setup-layout`, ends the launch cover, because a page that
+     * says it has no note tree will never report the row the cover was waiting for. The window keeps using
+     * the same facts for its own work; this is not a second call into the page, it is the same reading
+     * handed to the second reader.
+     */
+    observePageFact(listener: (fact: string) => void): void {
+        this.pageFactListener = listener;
+    }
+
+    /**
      * Reads the remembered theme out of this app's preferences (task T-16).
      *
      * Called from `attach`, so it starts before the first page can be navigated. A failure leaves the
@@ -1078,6 +1147,7 @@ export class HostRuntime {
         this.phaseGeneration++;
         this.phaseWindowOpen = true;
         this.phaseAnnounced = [];
+        this.factAnnounced = [];
         this.phaseSamples = 0;
         this.phaseWindowStartMs = Date.now();
         console.info('[PAGE-PHASE] window open n=' + this.appPageCount);
@@ -1098,9 +1168,9 @@ export class HostRuntime {
         }
         const mine: number = this.phaseGeneration;
         this.phaseSamples++;
-        let answer: string = '';
+        let reply: string = '';
         try {
-            answer = await this.evalString(PAGE_PHASE_SCRIPT);
+            reply = await this.evalString(PAGE_PHASE_SCRIPT);
         } catch (error) {
             const err = error as BusinessError;
             this.finishPagePhaseWindow('unreadable code=' + err.code + ' msg=' + safeLogText(err.message));
@@ -1109,14 +1179,59 @@ export class HostRuntime {
         if (!this.phaseWindowOpen || this.phaseGeneration !== mine) {
             return;
         }
+        // The answer is two halves (task T-03 of job `cold-start-splash-hold`): the phase names the page
+        // recorded, then the facts about which page this is. Only the first half is announced - the second
+        // is read here and nowhere else, because a fact is not a moment.
+        const halves: string[] = HostRuntime.splitAnswer(reply);
+        const answer: string = halves[0];
+        const facts: string[] = HostRuntime.splitPhases(halves[1]);
         for (const name of HostRuntime.splitPhases(answer)) {
             if (this.phaseAnnounced.indexOf(name) < 0) {
                 this.announcePhase(name);
             }
         }
-        if (this.phaseAnnounced.indexOf(PHASE_SPLASH_HIDDEN) >= 0) {
-            // Upstream's own "the screen is populated" is the last condition this window waits for.
-            this.finishPagePhaseWindow('splash-hidden');
+        // The facts, handed to the shell BEFORE this sample's close checks (task T-04 of job
+        // `cold-start-splash-hold`). On a wizard the fact and the close below it land on ONE sample, so a
+        // delivery placed after them would never happen on the page that needs it most.
+        for (const fact of facts) {
+            if (this.factAnnounced.indexOf(fact) < 0) {
+                this.announceFact(fact);
+            }
+        }
+        if (this.phaseAnnounced.indexOf(PHASE_FIRST_TREE_ROW) >= 0) {
+            // The first note row is what this window was opened for (task T-19), and since task T-02 of
+            // job `cold-start-splash-hold` it is also the only phase that ends it.
+            //
+            // `splash-hidden` used to end it, and that was wrong in a way only the device could show:
+            // upstream hides its own splash 83-104 ms BEFORE its tree puts the first `.tn-tree-row` in the
+            // document (three cold starts, `qa/cold-start-splash-hold/T-01/evidence/` - `splash-hidden`
+            // 1268.3 / 1161.1 / 1166.5 ms against `first-tree-row` 1372.5 / 1259.3 / 1250.1 ms on the page
+            // clock). So the window closed one sample before the row it exists to observe, `first-tree-row`
+            // was never once announced in the whole capture set (`window closed ... seen=body-mobile,
+            // splash-hidden`), and the shell fell through to its 8 s bound at 7866 / 7867 / 7869 ms.
+            //
+            // `splash-hidden` still reaches both readers - it is announced in the loop above, and that is
+            // all it is for now. The name passed here is the same phase the page's long-task window closes on
+            // (`LONG_WINDOW_CLOSE_PHASE` in `web/apps/client/src/harmony/page-phases.ts`): one fact, one
+            // spelling, on both sides of the channel.
+            this.finishPagePhaseWindow(PHASE_FIRST_TREE_ROW);
+            return;
+        }
+        // A page that says it has no note tree (task T-03 of job `cold-start-splash-hold`). The setup
+        // family renders no `.tn-tree-row`, so waiting for one is waiting for ever, and its own boot
+        // screen being done is the last readiness word it has: either upstream hid it (`splash-hidden`,
+        // what a note page says) or the page took the element out of the document (`boot-screen-gone`,
+        // what the wizard does - `setup.tsx`'s `body.replaceChildren` runs before `hideSplash()` and
+        // leaves it nothing to mark). Both facts come from the page, because the host cannot see the DOM:
+        // "no row after N samples" is not a fact about the page, it is a clock, and `body-mobile` arrives
+        // on a note page and a wizard alike.
+        //
+        // The reason the row is checked first is the whole contract: a note page must be closed by its
+        // own first row, never by this branch.
+        const setupLayout: boolean = facts.indexOf(FACT_SETUP_LAYOUT) >= 0;
+        const bootScreenGone: boolean = facts.indexOf(FACT_BOOT_SCREEN_GONE) >= 0;
+        if (setupLayout && (bootScreenGone || this.phaseAnnounced.indexOf(PHASE_SPLASH_HIDDEN) >= 0)) {
+            this.finishPagePhaseWindow(FACT_SETUP_LAYOUT);
             return;
         }
         if (this.phaseSamples >= PAGE_PHASE_SAMPLES) {
@@ -1147,6 +1262,25 @@ export class HostRuntime {
         }
     }
 
+    /**
+     * Hands one page-side fact to the shell, once per load (task T-04 of job `cold-start-splash-hold`).
+     *
+     * The window reads the fact on every sample it is true, so the dedupe here is what makes "once per
+     * load" true; `openPagePhaseWindow` clears the list for the next load, the same way it clears the
+     * phase list. The line is `[PAGE-FACT]`, not `[PAGE-PHASE]`: a fact is not a moment, and a reader that
+     * counts phase lines must keep seeing only phases. The system bars are deliberately not told - they
+     * take moments, and T-02 already closes their window on the row or on the setup branch.
+     */
+    private announceFact(fact: string): void {
+        this.factAnnounced.push(fact);
+        console.info('[PAGE-FACT] fact=' + fact + ' afterMs=' + (Date.now() - this.phaseWindowStartMs) +
+            ' sample=' + this.phaseSamples + ' n=' + this.appPageCount);
+        const listener = this.pageFactListener;
+        if (listener !== null) {
+            listener(fact);
+        }
+    }
+
     /** Ends the window: one line, no timer, and the bars are told the boot is over (task T-19). */
     private finishPagePhaseWindow(reason: string): void {
         if (this.phaseTimer >= 0) {
@@ -1164,7 +1298,24 @@ export class HostRuntime {
         Insets.instance().bootWindowClosed();
     }
 
-    /** The phase names in one answer, trimmed, empty answers dropped, duplicates dropped. */
+    /**
+     * The two halves of one answer: the phase names first, then the page-side facts (task T-03 of job
+     * `cold-start-splash-hold`).
+     *
+     * Always two entries, so the caller reads the same shape whether the page answered both halves, one,
+     * or nothing at all. An engine or an older overlay that answers a bare list of phases is the `bar < 0`
+     * branch, and its facts are then empty - which is exactly "this page told me nothing about itself".
+     */
+    private static splitAnswer(answer: string): string[] {
+        const text: string = answer === undefined || answer === null ? '' : answer.trim();
+        const bar: number = text.indexOf('|');
+        if (bar < 0) {
+            return [text, ''];
+        }
+        return [text.substring(0, bar), text.substring(bar + 1)];
+    }
+
+    /** The names in one comma-separated half of an answer, trimmed, empty ones dropped, duplicates dropped. */
     private static splitPhases(answer: string): string[] {
         const text: string = answer === undefined || answer === null ? '' : answer.trim();
         if (text.length === 0) {
