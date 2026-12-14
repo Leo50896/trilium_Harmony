@@ -1,0 +1,16 @@
+{
+  "color": [
+    {
+      "name": "print_paper_edge",
+      "value": "#c8c8c8"
+    },
+    {
+      "name": "print_line",
+      "value": "#8a8a8a"
+    },
+    {
+      "name": "print_card_shadow",
+      "value": "#14000000"
+    }
+  ]
+}

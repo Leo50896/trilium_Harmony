@@ -1,0 +1,13 @@
+/*
+ * Empty on purpose (task T-01, load order 46).
+ *
+ * This file dressed the two picture entries that used to sit at the head of the editor's toolbar
+ * island: the rail of the island's width they held, the offset that kept the editor's own toolbar
+ * clear of them, the row itself and its failure notice. T-01 removed both entries - the attach menu's
+ * "图像" and "相机" rows are the one way to a picture now - so every rule here dressed something that
+ * no longer exists, and they went with it. The editor's toolbar starts at the island's left edge
+ * again, which is the offset it carries itself.
+ *
+ * The file itself stays: the overlay is injected by file name (`compatibility/README.md`), and this
+ * slot is what the stylesheet after it and the build's manifest are counted against.
+ */

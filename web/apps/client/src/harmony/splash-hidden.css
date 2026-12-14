@@ -1,0 +1,31 @@
+/* The page's own boot screen, hidden while the shell's is the one on the screen (task T-19, load order 63).
+ *
+ * Upstream `index.html` serves a `#splash` with a clover and a progress bar, and `splash.ts` fades it
+ * out itself once its entry is ready. Since task T-16 the app draws its own splash in ArkUI, above the
+ * `Web` component, and task T-19 makes that layer the only owner of the boot screen: it covers the
+ * screen until the first note row exists and then fades once. For that to be one hand-over and not
+ * two, the page's own splash must not be visible behind it - the user's acceptance is "1 colour
+ * change, 1 clover, 0 times the progress bar pops up" (CRD 0011).
+ *
+ * Why the rule is gated on `html.tn-shell-splash`, and why that gate is the whole point: this
+ * stylesheet is injected into the head of every document this app serves, so a bare `#splash` rule
+ * would hide the ONLY boot screen on a launch where the ArkUI layer did not mount - the user would
+ * watch an empty window instead of a progress bar. The class is injected by `pages/Index.ets`'s
+ * `claimPageSplash()`, from the same place that mounts the splash and only while that splash is up
+ * (`this.splashVisible`); with no marker there is no rule, and the upstream boot screen behaves
+ * exactly as it did before this task.
+ *
+ * `display: none !important` and not `visibility` or `opacity`: upstream's own `hideSplash()` adds
+ * `.splash-hidden` and fades the element over 0.4 s, and it still runs - on a hidden element it has
+ * nothing to show. `display: none` also takes the element out of the layout, so it cannot hold a
+ * strip of the page's first paint open.
+ *
+ * One rule, one selector: the `.splash-bar` lives inside `#splash`, so it is covered by the same
+ * declaration and needs no second answer here.
+ */
+
+html.tn-shell-splash #splash {
+    /* The one `!important` in this file, and its reason: upstream's own stylesheet sets `display` on
+     * `#splash`, so this rule has to win against it without touching the upstream tree. */
+    display: none !important; /* upstream sets `display` on #splash; only `!important` beats it */
+}

@@ -1,0 +1,23 @@
+# The known-error ledger for `node compatibility/build/typecheck.mjs` (T-02).
+#
+# Format: `<path>:<line> <TS code> | <identifier> | <reason>`, one entry per line, `#` starts a
+# comment. The key the gate matches on is (path, TS code, identifier) - the line number is a
+# coordinate for the reader only, so an upstream edit that merely moves a declaration does not churn
+# this file, while an entry that stops being answered does turn red.
+#
+# Both directions bite (plan v6 section 3.3, decision 4): an error that no entry covers is `new`
+# (exit 1), and an entry that no error answers is `stale` (exit 1). The file holds EXACTLY ONE entry,
+# and `qa/fork-web-client/T-02/case-01-typecheck-gate.test.mjs` pins that count - a second entry has
+# to change that case, so it cannot arrive as an invisible edit to this file.
+#
+# Why this one is not a defect on either side: the flat project merges two programs whose globals
+# never meet upstream. `web/packages/ckeditor5/src/plugins/math/typings_external.ts:24` declares
+# `var katex` by hand, for the browser global the math plugin loads lazily;
+# `web/node_modules/katex/types/katex.d.ts` declares the same name as a UMD global
+# (`export as namespace katex`), and `web/apps/client/src/services/math.ts:5` is what puts those
+# types in the program. Upstream never sees both: its ckeditor5 project does not read katex's types,
+# and its client project reaches ckeditor5 through the emitted declarations, not the sources. It
+# cannot be configured away here either - the file cannot be `exclude`d (it is imported), and
+# resolving the package to `dist` would make the gate depend on a build that `.gitignore` keeps out
+# of the tree, while the gate runs before `vite build`.
+packages/ckeditor5/src/plugins/math/typings_external.ts:24 TS2300 | katex | two projects' globals merged into one program: ckeditor5's hand-written `declare global { var katex }` collides with katex's own `export as namespace katex`; upstream compiles them in separate projects, so the collision cannot appear there and cannot be configured away here

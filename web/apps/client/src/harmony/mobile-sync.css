@@ -1,0 +1,86 @@
+/*
+ * 55-mobile-sync.css - the phone skin for the sync settings page (`options/sync.tsx`).
+ *
+ * What this file is for: the settings dialog on a phone is a master-detail flow, and the sync page is
+ * the one page in it that has to hold a server address. Every control on it is drawn at desktop size:
+ * measured on the emulator (1 CSS px = 3 physical px, `docs/evidence/M3/T-10-sync-page.md`), the
+ * server-address box, the proxy box and the timeout box came out 38.3 CSS px tall, the time-unit
+ * picker beside the timeout 38.3, the "Test now" button that submits the page 26.3, and the dialog's
+ * way back, help mark and close box 35, 35 and 22. A fingertip does not reliably hit any of them, and
+ * a miss is silent - no screenshot shows which button was too small.
+ *
+ * The page has no class of its own: `sync.tsx` renders the same `.tn-card`s into the same
+ * `.note-detail-content-widget-content.options` as the other fifteen settings pages. The one thing
+ * telling it apart is the `name` upstream gives its submit button, so every page-scoped rule below is
+ * anchored on `:has(button[name="test-sync-button"])`. That keeps this file off the other pages, and
+ * `qa/T-10/sync-css-contract.test.mjs` fails if upstream renames that button, because the skin would
+ * then stop applying to the page it exists for without a symptom.
+ *
+ * Three rules decide the shape of everything below, and the contract test enforces the first two:
+ *
+ *  - Every selector starts with `body.mobile`, so the desktop settings dialog is never touched.
+ *  - The bottom safe-area inset is read as `var(--safe-area-inset-bottom, <the environment function>)`
+ *    and never as the environment function on its own. This file used to add the gesture strip's
+ *    reserve to the scroll container's bottom padding; that reserve was retired on 2026-11-29 (CRD 0012
+ *    / ADR 0027) and brought back by CRD 0015 §要什么 4, because the window is full screen since task
+ *    T-23 and the page paints under the gesture bar. ArkWeb answers the environment function with 0 on
+ *    this device (measured, `docs/evidence/M2/T-05-touch.md`), so the host injects all four
+ *    (web-host.md C2, written by `Insets.ets`) and the variable is the only reading that reserves
+ *    anything.
+ *  - Nothing here shrinks a control or sets text below 15px; the only sizes stated are minima.
+ *
+ * This file is injected at the top of `<head>`, ahead of the upstream bundle's stylesheets, so an
+ * equal-specificity declaration here LOSES. `body.mobile` plus the dialog classes plus the page
+ * anchor is already several steps of specificity above the rules it beats, so there is no
+ * `!important` anywhere in this file.
+ *
+ * Units: 1 CSS px is 1 vp in this shell - measured for T-05, see `docs/evidence/M2/T-05-touch.md`.
+ * The 44px below is therefore 44vp of touch area, the smallest target a fingertip still hits.
+ */
+
+/* The only way to reach the button at the foot of the page is to scroll to it, so the scroll container
+   keeps 16px of breathing room under the last card, plus the gesture strip's own height: the window is
+   full screen since task T-23 (CRD 0015 §要什么 4), so the page scrolls under the gesture bar and this
+   padding is what stops the last row of controls from living inside the gesture hot area. */
+body.mobile .modal.options-dialog:has(button[name="test-sync-button"]) .note-detail {
+    padding-bottom: calc(16px + max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)), 0px));
+}
+
+/* The server address, the proxy and the timeout figure. Bootstrap's `.form-control` is 38px, which is
+   the height that made this page the task it is; the font is left to the theme's 16px base. */
+body.mobile .modal.options-dialog:has(button[name="test-sync-button"]) .note-detail-content-widget-content.options .form-control {
+    min-height: 44px;
+}
+
+/* The unit picker that shares the timeout row with that figure, at the same 38px. */
+body.mobile .modal.options-dialog:has(button[name="test-sync-button"]) .note-detail-content-widget-content.options .form-select {
+    min-height: 44px;
+}
+
+/* "Test now" - the one action of the page, drawn at Bootstrap's micro size, which is 26px because
+   that size carries no padding above or below the label. */
+body.mobile .modal.options-dialog:has(button[name="test-sync-button"]) .note-detail-content-widget-content.options .btn {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+/* The dialog's own boxes: the way back to the list of pages, the page's help mark, and the close
+   box. All three are under 44px, and the first two stand at the very top of the screen, where a
+   thumb reaches last. The help mark sits in the dialog's header in the master-detail flow and in the
+   page's own banner everywhere else, so both are named. */
+body.mobile .modal.options-dialog:has(button[name="test-sync-button"]) .modal-header .icon-action,
+body.mobile .modal.options-dialog:has(button[name="test-sync-button"]) .modal-header .btn-close,
+body.mobile .modal.options-dialog:has(button[name="test-sync-button"]) .note-detail-content-widget-content.options .icon-action {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+/* The toast that reports a failed handshake is the error surface of this page (DoD 4), and its
+   dismiss box is the same 22px chip the dialog uses. The container is a portal beside the dialog
+   rather than inside it, so it is reached by its own id - still phone-only, and only its close
+   box is resized. */
+body.mobile #toast-container .toast .toast-close .btn-close,
+body.mobile #toast-container .toast .toast-header .btn-close {
+    min-width: 44px;
+    min-height: 44px;
+}
